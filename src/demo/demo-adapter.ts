@@ -1,4 +1,5 @@
 import { demoMatchesForScope, DEMO_PLAYER, DEMO_PROVENANCE } from "@/src/demo/fixtures";
+import { METRIC_VERSION } from "@/src/domain/metrics";
 import type { AnalysisSnapshot, MatchDetailResult, Queue, Role } from "@/src/domain/types";
 import type { AnalysisRequest, SourceAdapter, SourceResult } from "@/src/server/adapters/source";
 
@@ -24,7 +25,7 @@ export function demoSnapshot(request: AnalysisRequest): AnalysisSnapshot {
     },
     matches: demoMatchesForScope(request.queue, request.role),
     completeness: "complete",
-    versions: { normalizer: "normalizer-v1", metrics: "metrics-v1", rules: "rules-demo-v1", content: "content-v1" },
+    versions: { normalizer: "normalizer-v1", metrics: METRIC_VERSION, rules: "rules-demo-v1", content: "content-v1" },
     provenance: DEMO_PROVENANCE,
   };
 }

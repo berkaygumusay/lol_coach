@@ -48,7 +48,7 @@ describe("deterministic metric calculations", () => {
         : frame),
     };
 
-    expect(earlyFarmObservation(match, { maxAgeSec: 30 })).toMatchObject({ state: "observed", value: 22 });
+    expect(earlyFarmObservation(match, { maxAgeSec: 30 })).toMatchObject({ state: "observed", value: 22, version: "metrics-v2" });
   });
 
   it("classifies only deaths strictly before 600 seconds", () => {

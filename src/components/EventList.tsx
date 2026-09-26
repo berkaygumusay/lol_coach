@@ -2,11 +2,12 @@
 
 import Image from "next/image";
 import { useState } from "react";
-import { ChampionPortrait, EventIcon } from "@/src/components/GameArt";
+import { ChampionPortrait, EventIcon, ItemIcon } from "@/src/components/GameArt";
 import { eventTitle, filterEvents, laneLabel, mapPositionPercent, objectiveLabel, towerTypeLabel } from "@/src/domain/events";
-import type { EventFilter, TimelineEvent } from "@/src/domain/types";
+import type { EventFilter, TimelineEvent, TimelineValues } from "@/src/domain/types";
 
 const SUMMONERS_RIFT_MAP_SRC = "https://raw.communitydragon.org/11.19/game/assets/maps/info/map11/2dlevelminimap_srx_mountain.png";
+const KNOWN_EVENT_TYPES = ["CHAMPION_KILL", "CHAMPION_SPECIAL_KILL", "ELITE_MONSTER_KILL", "BUILDING_KILL", "TURRET_PLATE_DESTROYED", "DRAGON_SOUL_GIVEN", "ITEM_PURCHASED", "ITEM_SOLD", "ITEM_DESTROYED", "ITEM_UNDO", "WARD_PLACED", "WARD_KILL", "LEVEL_UP", "SKILL_LEVEL_UP", "GAME_END"];
 
 function timeLabel(timestampSec: number) {
   return `${Math.floor(timestampSec / 60)}:${String(Math.floor(timestampSec % 60)).padStart(2, "0")}`;
@@ -40,9 +41,28 @@ function eventCopy(event: TimelineEvent, playerTeamId?: string) {
   }
   if (event.type === "major-objective") {
     const team = teamLabel(event, playerTeamId);
-    return { title: eventTitle(event), detail: team === "Takım bilgisi yok" ? "Alan takım bilgisi bulunmuyor." : `${team} aldı.` };
+    return { title: eventTitle(event), detail: team === "Takım bilgisi yok" ? "Takım bilgisi yok." : `Olaydaki takım: ${team}.` };
   }
-  return { title: "Desteklenen olay", detail: "Maç zaman çizelgesinde kaydedildi." };
+  return { title: eventTitle(event), detail: "Riot zaman çizelgesinde kaydedildi; bu not tek başına neden veya sonuç göstermez." };
+}
+
+function sourceLabel(value: string) {
+  return value.replaceAll("_", " ").toLocaleLowerCase("en-US");
+}
+
+function wardLabel(value: string) {
+  return ({ YELLOW_TRINKET: "Sarı totem", BLUE_TRINKET: "Mavi totem", SIGHT_WARD: "Görüş totemi", CONTROL_WARD: "Kontrol totemi" })[value] ?? sourceLabel(value);
+}
+
+function frameValues(values: TimelineValues) {
+  return [
+    values.laneCs === undefined ? undefined : `Koridor/minyon CS ${values.laneCs}`,
+    values.jungleCs === undefined ? undefined : `Orman CS ${values.jungleCs}`,
+    values.cs === undefined ? undefined : `Toplam CS ${values.cs}`,
+    values.totalGold === undefined ? undefined : `Toplam altın ${values.totalGold.toLocaleString("tr-TR")}`,
+    values.experience === undefined ? undefined : `Deneyim ${values.experience.toLocaleString("tr-TR")}`,
+    values.level === undefined ? undefined : `Seviye ${values.level}`,
+  ].filter((value): value is string => value !== undefined);
 }
 
 function ChampionPair({ event, playerChampionId, version }: { event: TimelineEvent; playerChampionId?: string; version?: string }) {
@@ -108,7 +128,7 @@ function EventDetail({ event, copy, playerTeamId, playerChampionId, version }: {
               </>
             ) : (
               <>
-                <span className="event-icon"><EventIcon event={event} /></span>
+                {event.itemId !== undefined ? <ItemIcon itemId={event.itemId} version={version} /> : <span className="event-icon"><EventIcon event={event} version={version} /></span>}
                 {event.killerChampionId && <ChampionPortrait championId={event.killerChampionId} size={44} version={version} />}
               </>
             )}
@@ -121,13 +141,17 @@ function EventDetail({ event, copy, playerTeamId, playerChampionId, version }: {
                 <div><dt>Katil şampiyon</dt><dd>{event.killerChampionId ?? "Bilinmiyor"}</dd></div>
                 <div><dt>Kurban şampiyon</dt><dd>{event.victimChampionId ?? playerChampionId ?? "Bilinmiyor"}</dd></div>
                 {event.assistingChampionIds && event.assistingChampionIds.length > 0 && <div><dt>Destekleyenler</dt><dd>{event.assistingChampionIds.join(", ")}</dd></div>}
+                {event.killType && <div><dt>Öldürme türü</dt><dd>{sourceLabel(event.killType)}</dd></div>}
+                {event.multiKillLength !== undefined && <div><dt>Çoklu öldürme sayısı</dt><dd>{event.multiKillLength}</dd></div>}
                 {position && <div><dt>Harita konumu</dt><dd>{position}</dd></div>}
               </>
             ) : event.type === "major-objective" ? (
               <>
                 <div><dt>Hedef</dt><dd>{objective}</dd></div>
-                <div><dt>Alan takım</dt><dd>{teamLabel(event, playerTeamId)}</dd></div>
-                {event.killerChampionId && <div><dt>Son vuruş</dt><dd>{event.killerChampionId}</dd></div>}
+                <div><dt>Olaydaki takım</dt><dd>{teamLabel(event, playerTeamId)}</dd></div>
+                {event.targetTeamId && <div><dt>Hedef yapının takımı</dt><dd>{event.targetTeamId === playerTeamId ? "Senin takımın" : "Rakip takım"}</dd></div>}
+                {event.killerChampionId && <div><dt>Katılımcı şampiyonu</dt><dd>{event.killerChampionId}</dd></div>}
+                {event.dragonSoulType && <div><dt>Ejder ruhu</dt><dd>{sourceLabel(event.dragonSoulType)}</dd></div>}
                 {lane && <div><dt>Koridor</dt><dd>{lane}</dd></div>}
                 {tower && <div><dt>Kule türü</dt><dd>{tower}</dd></div>}
                 {position && <div><dt>Harita konumu</dt><dd>{position}</dd></div>}
@@ -135,9 +159,23 @@ function EventDetail({ event, copy, playerTeamId, playerChampionId, version }: {
             ) : (
               <>
                 <div><dt>Olay türü</dt><dd>{copy.title}</dd></div>
+                {event.sourceType && !KNOWN_EVENT_TYPES.includes(event.sourceType) && <div><dt>Güvenli kaynak türü</dt><dd>{event.sourceType}</dd></div>}
+                {event.participantId && <div><dt>Katılımcı</dt><dd>{event.participantId}</dd></div>}
+                {event.itemId !== undefined && <div><dt>Eşya</dt><dd>{event.itemId}</dd></div>}
+                {event.itemBefore !== undefined && <div><dt>Önceki eşya</dt><dd>{event.itemBefore}</dd></div>}
+                {event.itemAfter !== undefined && <div><dt>Sonraki eşya</dt><dd>{event.itemAfter}</dd></div>}
+                {event.wardType && <div><dt>Totem türü</dt><dd>{wardLabel(event.wardType)}</dd></div>}
+                {event.dragonSoulType && <div><dt>Ejder ruhu</dt><dd>{sourceLabel(event.dragonSoulType)}</dd></div>}
+                {event.level !== undefined && <div><dt>Seviye</dt><dd>{event.level}</dd></div>}
+                {event.skillSlot !== undefined && <div><dt>Geliştirilen yetenek yuvası</dt><dd>{event.skillSlot}</dd></div>}
+                {event.killerChampionId && <div><dt>Katılımcı şampiyonu</dt><dd>{event.killerChampionId}</dd></div>}
+                {event.victimChampionId && <div><dt>Hedef şampiyon</dt><dd>{event.victimChampionId}</dd></div>}
+                {event.killType && <div><dt>Öldürme türü</dt><dd>{sourceLabel(event.killType)}</dd></div>}
+                {event.multiKillLength !== undefined && <div><dt>Çoklu öldürme sayısı</dt><dd>{event.multiKillLength}</dd></div>}
                 {position && <div><dt>Harita konumu</dt><dd>{position}</dd></div>}
               </>
             )}
+            {event.context && <div><dt>En yakın kare (olay anı veya öncesi) · {timeLabel(event.context.timestampSec)}</dt><dd><ul>{event.context.participants.filter((participant) => !event.participantId && !event.killerParticipantId || participant.participantId === (event.participantId ?? event.killerParticipantId)).map((participant) => <li key={participant.participantId}>Katılımcı {participant.participantId}{frameValues(participant.values).length ? ` · ${frameValues(participant.values).join(" · ")}` : " · Bu karede ek değer yok"}</li>)}</ul></dd></div>}
           </dl>
           <small className="event-detail-note">Bu not, Riot zaman çizelgesinde desteklenen olaylardan oluşturuldu.</small>
         </div>
@@ -182,7 +220,7 @@ export function EventList({ events, completeness, playerTeamId, playerChampionId
                 onClick={() => selectEvent(selected ? undefined : event.eventId)}
               >
                 <time dateTime={`PT${Math.round(event.timestampSec)}S`}>{timeLabel(event.timestampSec)}</time>
-                {event.type === "player-death" ? <ChampionPair event={event} playerChampionId={playerChampionId} version={version} /> : <span className="event-icon"><EventIcon event={event} /></span>}
+                {event.type === "player-death" ? <ChampionPair event={event} playerChampionId={playerChampionId} version={version} /> : <span className="event-icon"><EventIcon event={event} version={version} /></span>}
                 <span className="event-copy"><strong>{copy.title}</strong><small>{copy.detail}</small></span>
                 <span className="event-open-label">{selected ? "Kapat" : "Aç"}</span>
               </button>

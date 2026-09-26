@@ -4,6 +4,32 @@ import type { TimelineEvent } from "@/src/domain/types";
 import { deduplicateEvents, eventTitle, filterEvents, mapPositionPercent, objectiveLabel, sortEvents } from "@/src/domain/events";
 
 describe("supported event list", () => {
+  it("gives every normalized timeline family a Turkish title and unknown events a neutral title", () => {
+    const families: Array<[string, TimelineEvent["type"], string | undefined, string]> = [
+      ["CHAMPION_KILL", "player-death", undefined, "Ölüm"],
+      ["CHAMPION_KILL", "other", undefined, "Şampiyon çatışması"],
+      ["CHAMPION_SPECIAL_KILL", "other", undefined, "Özel şampiyon olayı"],
+      ["ELITE_MONSTER_KILL", "major-objective", "fire_dragon", "Cehennem Ejderhası"],
+      ["BUILDING_KILL", "major-objective", "tower_building", "Kule · Orta koridor · Dış kule"],
+      ["TURRET_PLATE_DESTROYED", "major-objective", "TURRET_PLATE_DESTROYED", "Kule · Orta koridor · Dış kule"],
+      ["DRAGON_SOUL_GIVEN", "major-objective", "DRAGON_SOUL_GIVEN", "Ejder ruhu olayı"],
+      ["ITEM_PURCHASED", "other", undefined, "Eşya satın alındı"],
+      ["ITEM_SOLD", "other", undefined, "Eşya satıldı"],
+      ["ITEM_DESTROYED", "other", undefined, "Eşya kullanıldı veya yok edildi"],
+      ["ITEM_UNDO", "other", undefined, "Eşya işlemi geri alındı"],
+      ["WARD_PLACED", "other", undefined, "Totem yerleştirildi"],
+      ["WARD_KILL", "other", undefined, "Totem yok edildi"],
+      ["LEVEL_UP", "other", undefined, "Seviye atlandı"],
+      ["SKILL_LEVEL_UP", "other", undefined, "Yetenek geliştirildi"],
+      ["GAME_END", "other", undefined, "Maç sona erdi"],
+    ];
+
+    for (const [sourceType, type, objectiveType, title] of families) {
+      expect(eventTitle({ eventId: sourceType, timestampSec: 1, type, sourceType, objectiveType, laneType: "MID_LANE", towerType: "OUTER_TURRET", sourceOrder: 0, supported: true })).toBe(title);
+    }
+    expect(eventTitle({ eventId: "unknown", timestampSec: 1, type: "other", sourceType: "SAFE_UNKNOWN", sourceOrder: 0, supported: true })).toBe("Diğer zaman çizelgesi olayı");
+  });
+
   it("deduplicates retries and keeps an ordered event list", () => {
     const events: TimelineEvent[] = [
       { eventId: "death-1", timestampSec: 600, type: "player-death", sourceOrder: 2, supported: true },
@@ -30,7 +56,7 @@ describe("supported event list", () => {
   });
 
   it("shows safe source titles for retained unknown events", () => {
-    expect(eventTitle({ eventId: "unknown", timestampSec: 12, type: "other", title: "SAFE_UNKNOWN", sourceOrder: 0, supported: true })).toBe("SAFE_UNKNOWN");
+    expect(eventTitle({ eventId: "unknown", timestampSec: 12, type: "other", title: "SAFE_UNKNOWN", sourceType: "SAFE_UNKNOWN", sourceOrder: 0, supported: true })).toBe("Diğer zaman çizelgesi olayı");
   });
 
   it("names Riot objective variants instead of using a generic label", () => {

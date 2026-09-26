@@ -25,7 +25,7 @@ test("match review exposes supported event filters", async ({ page }) => {
   await firstTimelineNote.click();
   await expect(page.getByText("Olay ayrıntısı")).toBeVisible();
   await expect(page.getByText("Hedef", { exact: true })).toBeVisible();
-  await expect(page.getByText("Alan takım", { exact: true })).toBeVisible();
+  await expect(page.getByText("Olaydaki takım", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Ölümler" }).click();
   await expect(page.getByText("Ölümler")).toBeVisible();
@@ -38,6 +38,66 @@ test("match review exposes supported event filters", async ({ page }) => {
   await expect(page.getByText("Dış kule", { exact: true })).toBeVisible();
   await expect(page.getByRole("img", { name: "LoL haritası" })).toBeVisible();
   await expect(page.getByRole("img", { name: "Seçili olay konumu" })).toHaveAttribute("style", /left: 33\.333%/);
+});
+
+test("timeline details show normalized item metadata and frame context without objective art", async ({ page }) => {
+  await page.route("**/api/demo/match/**", async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.match.version = "16.18.1";
+    body.events = [{
+      eventId: "item-purchase-test", timestampSec: 610, type: "other", sourceType: "ITEM_PURCHASED",
+      title: "ITEM PURCHASED", itemId: 1056, participantId: "1", sourceOrder: 0, supported: true,
+      context: { timestampSec: 600, participants: [{ participantId: "1", values: { laneCs: 22, jungleCs: 0, cs: 22, totalGold: 1400, level: 6 } }] },
+    }, {
+      eventId: "special-kill-test", timestampSec: 615, type: "other", sourceType: "CHAMPION_SPECIAL_KILL",
+      participantId: "1", killerChampionId: "Ahri", victimChampionId: "Ashe", killType: "KILL_MULTI", multiKillLength: 2, sourceOrder: 1, supported: true,
+    }, {
+      eventId: "ward-test", timestampSec: 618, type: "other", sourceType: "WARD_PLACED", participantId: "1", wardType: "YELLOW_TRINKET", sourceOrder: 2, supported: true,
+    }, {
+      eventId: "skill-test", timestampSec: 619, type: "other", sourceType: "SKILL_LEVEL_UP", participantId: "1", skillSlot: 3, level: 9, sourceOrder: 3, supported: true,
+    }, {
+      eventId: "dragon-soul-test", timestampSec: 620, type: "major-objective", sourceType: "DRAGON_SOUL_GIVEN", objectiveType: "DRAGON_SOUL_GIVEN", dragonSoulType: "FIRE", teamId: "blue", sourceOrder: 4, supported: true,
+    }, {
+      eventId: "safe-unknown-test", timestampSec: 625, type: "other", sourceType: "SAFE_UNKNOWN", title: "SAFE_UNKNOWN", sourceOrder: 5, supported: true,
+    }];
+    await route.fulfill({ response, json: body });
+  });
+  await page.goto("/match-review/solo-mid-01?queue=solo&role=mid&design=revolut");
+
+  const purchase = page.getByRole("button", { name: /Eşya satın alındı/ });
+  await expect(purchase).toBeVisible();
+  await expect(purchase.locator(".event-icon img")).toHaveAttribute("src", /ddragon\.leagueoflegends\.com/);
+  await purchase.click();
+  await expect(page.getByText("Eşya", { exact: true })).toBeVisible();
+  await expect(page.locator(".event-detail").getByRole("img", { name: "Eşya görseli 1056" })).toHaveAttribute("src", /ddragon\.leagueoflegends\.com/);
+  await expect(page.getByText("En yakın kare (olay anı veya öncesi) · 10:00")).toBeVisible();
+  await expect(page.getByText(/Koridor\/minyon CS 22/)).toBeVisible();
+  await expect(page.getByText(/Toplam altın 1\.400/)).toBeVisible();
+
+  const specialKill = page.getByRole("button", { name: /Özel şampiyon olayı/ });
+  await specialKill.click();
+  await expect(page.getByText("Öldürme türü", { exact: true })).toBeVisible();
+  await expect(page.getByText("Çoklu öldürme sayısı", { exact: true })).toBeVisible();
+  await expect(page.getByText("Hedef şampiyon", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: /Totem yerleştirildi/ }).click();
+  await expect(page.getByText("Totem türü", { exact: true })).toBeVisible();
+  await expect(page.getByText("Sarı totem", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: /Yetenek geliştirildi/ }).click();
+  await expect(page.getByText("Geliştirilen yetenek yuvası", { exact: true })).toBeVisible();
+  await expect(page.getByText("Seviye", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: /Ejder ruhu olayı/ }).click();
+  await expect(page.locator(".event-detail").getByText("Ejder ruhu", { exact: true })).toBeVisible();
+  await expect(page.locator(".event-detail").getByText("fire", { exact: true })).toBeVisible();
+
+  const unknown = page.getByRole("button", { name: /Diğer zaman çizelgesi olayı/ });
+  await expect(unknown).toBeVisible();
+  await unknown.click();
+  await expect(page.locator(".event-detail").getByText("Güvenli kaynak türü", { exact: true })).toBeVisible();
+  await expect(page.locator(".event-detail").getByText("SAFE_UNKNOWN", { exact: true })).toBeVisible();
 });
 
 test("match report layers the full scoreboard, objectives, timeline and replay action", async ({ page }) => {

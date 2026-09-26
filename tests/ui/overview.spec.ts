@@ -14,6 +14,7 @@ test("demo player can inspect scoped overview evidence", async ({ page }) => {
   await page.getByRole("button", { name: "Demo veriyi aç" }).click();
   await expect(page.getByText("Demo / sentetik veri")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Dereceli Solo/Duo · Orta" })).toBeVisible();
+  await expect(page.getByText("Güncel koridor/minyon CS medyanı", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Dereceli Solo/Duo · Orta" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Demo veriyi aç" })).toHaveCount(0);
 
@@ -54,6 +55,48 @@ test("overview keeps Riot profile context compact and shows asset-backed rank an
   await expect(profile.getByRole("img", { name: /Ahri şampiyon görseli/ })).toBeVisible();
   await expect(profile).not.toContainText(/\b0 puan\b/);
   await page.screenshot({ path: "/tmp/lol-coach-task2-overview.png", fullPage: true });
+});
+
+test("profile distinguishes observed-empty rank and mastery lists", async ({ page }) => {
+  await page.route("**/api/demo/analysis**", async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.profile.ranks.data = [];
+    body.profile.masteries.data = [];
+    await route.fulfill({ response, json: body });
+  });
+  await page.goto("/overview?queue=solo&role=mid&design=revolut");
+  const profile = page.getByRole("region", { name: "Oyuncu profili" });
+  await expect(profile).toContainText("Kayıtlı derece yok.");
+  await expect(profile).toContainText("Kayıtlı şampiyon ustalığı yok.");
+});
+
+test("profile keeps unavailable rank and mastery endpoints distinct from observed-empty", async ({ page }) => {
+  await page.route("**/api/demo/analysis**", async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.profile.ranks = { state: "unavailable", reason: "endpoint unavailable" };
+    body.profile.masteries = { state: "unavailable", reason: "endpoint unavailable" };
+    await route.fulfill({ response, json: body });
+  });
+  await page.goto("/overview?queue=solo&role=mid&design=revolut");
+  const profile = page.getByRole("region", { name: "Oyuncu profili" });
+  await expect(profile).toContainText("Derece verisi kullanılamıyor.");
+  await expect(profile).toContainText("Şampiyon ustalığı verisi kullanılamıyor.");
+  await expect(profile).not.toContainText("Kayıtlı derece yok.");
+});
+
+test("profile hides rank queues outside Solo/Duo and Flex", async ({ page }) => {
+  await page.route("**/api/demo/analysis**", async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.profile.ranks.data.push({ queueType: "RANKED_TFT", tier: "CHALLENGER", rank: "I", leaguePoints: 1, wins: 1, losses: 1 });
+    await route.fulfill({ response, json: body });
+  });
+  await page.goto("/overview?queue=solo&role=mid&design=revolut");
+  const profile = page.getByRole("region", { name: "Oyuncu profili" });
+  await expect(profile).toContainText("Solo/Duo");
+  await expect(profile).not.toContainText("RANKED_TFT");
 });
 
 test("match review uses readable objective labels", async ({ page }) => {

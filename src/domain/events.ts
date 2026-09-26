@@ -1,6 +1,23 @@
 import type { EventFilter, TimelineEvent, TimelinePosition } from "@/src/domain/types";
 
 const SUMMONERS_RIFT_COORDINATE_MAX = 15_000;
+const EVENT_TITLES: Record<string, string> = {
+  CHAMPION_KILL: "Şampiyon çatışması",
+  CHAMPION_SPECIAL_KILL: "Özel şampiyon olayı",
+  ELITE_MONSTER_KILL: "Epik canavar olayı",
+  BUILDING_KILL: "Yapı olayı",
+  TURRET_PLATE_DESTROYED: "Kule plakası olayı",
+  DRAGON_SOUL_GIVEN: "Ejder ruhu olayı",
+  ITEM_PURCHASED: "Eşya satın alındı",
+  ITEM_SOLD: "Eşya satıldı",
+  ITEM_DESTROYED: "Eşya kullanıldı veya yok edildi",
+  ITEM_UNDO: "Eşya işlemi geri alındı",
+  WARD_PLACED: "Totem yerleştirildi",
+  WARD_KILL: "Totem yok edildi",
+  LEVEL_UP: "Seviye atlandı",
+  SKILL_LEVEL_UP: "Yetenek geliştirildi",
+  GAME_END: "Maç sona erdi",
+};
 
 export function objectiveLabel(objectiveType?: string): string {
   const key = objectiveType?.toLowerCase().replace(/[\s-]+/g, "_") ?? "";
@@ -40,7 +57,8 @@ export function towerTypeLabel(towerType?: string): string | undefined {
 
 export function eventTitle(event: TimelineEvent): string {
   if (event.type === "player-death") return "Ölüm";
-  if (event.type !== "major-objective") return event.title ?? "Desteklenen olay";
+  if (event.sourceType === "DRAGON_SOUL_GIVEN") return EVENT_TITLES.DRAGON_SOUL_GIVEN;
+  if (event.type !== "major-objective") return EVENT_TITLES[event.sourceType ?? ""] ?? "Diğer zaman çizelgesi olayı";
 
   const label = objectiveLabel(event.objectiveType);
   const lane = laneLabel(event.laneType);

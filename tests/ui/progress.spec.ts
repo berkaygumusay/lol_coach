@@ -7,7 +7,7 @@ test("explicit focus selection starts, pauses, and resets local tracking", async
   await page.getByRole("link", { name: "İlerleme", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Odak takibi" })).toBeVisible();
 
-  await page.getByRole("link", { name: /Erken farmını gözden geçir/ }).click();
+  await page.getByRole("link", { name: /Erken koridor\/minyon CS değerini gözden geçir/ }).click();
   await expect(page.getByText("Hazırlanmış çalışma kartı", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Bu odağı takip etmeye başla" }).click();
   await expect(page.getByText("Takip aktif")).toBeVisible();

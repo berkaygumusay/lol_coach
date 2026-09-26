@@ -23,7 +23,8 @@ Status values: `planned`, `implemented`, `automated`, `manual-pending`, `externa
 | AR01–AR10 | automated | Versioned registry, demo-only status, suppression, family deduplication, and cap checks | `src/domain/registry.ts`, `tests/domain/registry.test.ts` |
 | SC01–SC08 | automated | Eight prepared cards, demo-only status, generic labeling, and manual card journey | `src/domain/registry.ts`, `src/components/StudyCard.tsx`, `tests/domain/registry.test.ts` |
 | FX01–FX15 | automated | Complete deterministic fixture catalog and targeted expectations | `src/demo/fixtures.ts`, `tests/domain/fixtures.test.ts` |
-| AT01–AT63 | automated | Domain/API suites plus manual Overview, Match Review, Progress, and scope journeys | `tests/domain`, `tests/api`, `tests/ui` |
+| AT01–AT62 | automated | Domain/API suites plus manual Overview, Match Review, Progress, and scope journeys | `tests/domain`, `tests/api`, `tests/ui` |
+| AT63 | manual-pending | Requires uncoached participant evidence of queue, role, current-group, and reference-group comprehension | `docs/LoL_V1_Complete_Planning_Report.md`, `tests/ui/overview.spec.ts` |
 | AT64–AT71 | manual-pending | Keyboard, content, and release/accessibility review is not a substitute for external approval | `docs/implementation/STATUS.md` |
 | AT72 | automated | Local focus store tests and manual local-only disclosure/reset journey | `src/client/focus-store.ts`, `tests/domain/focus-store.test.ts` |
 | AT73–AT76 | automated | Responsive browser coverage, feedback route tests, no-runtime-AI and excluded-feature UI checks; formal accessibility review remains open | `tests/ui/design-personal-panel.spec.ts`, `tests/api/feedback.test.ts`, `tests/ui/safety.spec.ts` |

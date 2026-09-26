@@ -28,7 +28,7 @@ function completenessLabel(value: Completeness) {
 }
 
 function ProfileStrip({ profile, version, playerName }: { profile?: PlayerProfile; version?: string; playerName: string }) {
-  const ranks = profile?.ranks.state === "observed" ? profile.ranks.data : undefined;
+  const ranks = profile?.ranks.state === "observed" ? profile.ranks.data.filter((rank) => rank.queueType === "RANKED_SOLO_5x5" || rank.queueType === "RANKED_FLEX_SR") : undefined;
   const masteries = profile?.masteries.state === "observed" ? profile.masteries.data : undefined;
   const challenges = profile?.challenges.state === "observed" ? profile.challenges.data : undefined;
   return <section className={styles.profile} aria-label="Oyuncu profili">
@@ -39,8 +39,8 @@ function ProfileStrip({ profile, version, playerName }: { profile?: PlayerProfil
         <div><h3>Dereceler</h3>{ranks?.length ? ranks.map((rank) => {
           const label = rankLabel(rank);
           return <p key={rank.queueType}><strong>{label.queue}</strong><span>{label.tier} · {rank.leaguePoints} LP</span></p>;
-        }) : <p>{profile?.ranks.state === "unavailable" ? "Derece verisi kullanılamıyor." : "Kullanılamıyor"}</p>}</div>
-        <div><h3>En iyi ustalıklar</h3>{masteries?.length ? <ul>{masteries.slice(0, 3).map((mastery) => <li key={mastery.championId}><ChampionPortrait championId={mastery.championId} version={version} size={28} /><span>{mastery.championId} · Seviye {mastery.level} · {mastery.points.toLocaleString("tr-TR")} puan</span></li>)}</ul> : <p>{profile?.masteries.state === "unavailable" ? "Şampiyon ustalığı verisi kullanılamıyor." : "Kullanılamıyor"}</p>}</div>
+        }) : <p>{profile?.ranks.state === "unavailable" ? "Derece verisi kullanılamıyor." : profile?.ranks.state === "observed" ? "Kayıtlı derece yok." : "Derece verisi kullanılamıyor."}</p>}</div>
+        <div><h3>En iyi ustalıklar</h3>{masteries?.length ? <ul>{masteries.slice(0, 3).map((mastery) => <li key={mastery.championId}><ChampionPortrait championId={mastery.championId} version={version} size={28} /><span>{mastery.championId} · Seviye {mastery.level} · {mastery.points.toLocaleString("tr-TR")} puan</span></li>)}</ul> : <p>{profile?.masteries.state === "unavailable" ? "Şampiyon ustalığı verisi kullanılamıyor." : profile?.masteries.state === "observed" ? "Kayıtlı şampiyon ustalığı yok." : "Şampiyon ustalığı verisi kullanılamıyor."}</p>}</div>
         <div><h3>Meydan okumalar</h3><p>{challenges ? [challenges.level, challenges.points === undefined ? undefined : `${challenges.points.toLocaleString("tr-TR")} puan`].filter(Boolean).join(" · ") || "Kayıt yok" : profile?.challenges.state === "unavailable" ? "Meydan okuma verisi kullanılamıyor." : "Kullanılamıyor"}</p></div>
       </div>
     </div>
@@ -91,6 +91,7 @@ export function PersonalPanelDesign({ model }: { model: DesignPageModel }) {
 
 function Screen({ model }: { model: DesignPageModel }) {
   const { chrome } = model;
+  const farmLabel = (model.kind === "review" ? model.review.match.participant.role : chrome.scope.role) === "jungle" ? "orman CS" : "koridor/minyon CS";
   const listProps = { ...chrome.scope, design: chrome.design, mode: chrome.mode, riotId: chrome.lookup.riotId, server: chrome.lookup.server };
   switch (model.kind) {
     case "landing":
@@ -125,8 +126,8 @@ function Screen({ model }: { model: DesignPageModel }) {
         </div>
         <CoverageSummary coverage={analysis.coverage} championId={analysis.scope.championId} />
         <dl className={styles.metrics} aria-label="Erken oyun karşılaştırması">
-          <div><dt>Güncel farm medyanı</dt><dd>{analysis.metrics.farm.current.value === undefined ? "Kullanılamıyor" : `${analysis.metrics.farm.current.value} CS`}<small>{analysis.metrics.farm.current.count} geçerli değer</small></dd></div>
-          <div><dt>Önceki farm medyanı</dt><dd>{analysis.metrics.farm.previous.value === undefined ? "Kullanılamıyor" : `${analysis.metrics.farm.previous.value} CS`}<small>{analysis.metrics.farm.previous.count} geçerli değer</small></dd></div>
+          <div><dt>Güncel {farmLabel} medyanı</dt><dd>{analysis.metrics.farm.current.value === undefined ? "Kullanılamıyor" : `${analysis.metrics.farm.current.value} CS`}<small>{analysis.metrics.farm.current.count} geçerli değer</small></dd></div>
+          <div><dt>Önceki {farmLabel} medyanı</dt><dd>{analysis.metrics.farm.previous.value === undefined ? "Kullanılamıyor" : `${analysis.metrics.farm.previous.value} CS`}<small>{analysis.metrics.farm.previous.count} geçerli değer</small></dd></div>
           <div><dt>On dakikadan önce ölüm</dt><dd>{analysis.metrics.earlyDeath.currentValid ? `${analysis.metrics.earlyDeath.currentCount} / ${analysis.metrics.earlyDeath.currentValid}` : "Kullanılamıyor"}<small>Güncel: ölüm kaydedilen / geçerli maç</small></dd></div>
           <div><dt>Önceki erken ölüm</dt><dd>{analysis.metrics.earlyDeath.previousValid ? `${analysis.metrics.earlyDeath.previousCount} / ${analysis.metrics.earlyDeath.previousValid}` : "Kullanılamıyor"}<small>Önceki: ölüm kaydedilen / geçerli maç</small></dd></div>
         </dl>
@@ -156,7 +157,7 @@ function Screen({ model }: { model: DesignPageModel }) {
             <div><SummaryIcon kind="result" outcome={match.result} /><span>Sonuç</span><strong>{match.result === "win" ? "Galibiyet" : "Mağlubiyet"}</strong><small>{queueLabel(review.scope.queue)}</small></div>
             <div><SummaryIcon kind="duration" /><span>Süre</span><strong>{duration} dk</strong><small>{roleLabel(review.scope.role)}</small></div>
             <div><SummaryIcon kind="score" /><span>Skor</span><strong>{hasCompleteKda ? `${match.participant.stats.kills} / ${match.participant.stats.deaths} / ${match.participant.stats.assists}` : "Kullanılamıyor"}</strong><small>K / Ö / A{hasCompleteKda ? "" : ": Kullanılamıyor"}</small></div>
-            <div><SummaryIcon kind="early" /><span>Erken oyun</span><strong>{review.farm.state === "observed" && review.farm.value !== undefined ? `${review.farm.value} CS` : "Kullanılamıyor"}</strong><small>{review.farm.state === "observed" && review.farm.sampleTimeSec !== undefined ? `${Math.floor(review.farm.sampleTimeSec / 60)}. dakika örneği` : "Kapsam dışı"}</small></div>
+            <div><SummaryIcon kind="early" /><span>Erken oyun</span><strong>{review.farm.state === "observed" && review.farm.value !== undefined ? `${review.farm.value} CS` : "Kullanılamıyor"}</strong><small>{review.farm.state === "observed" && review.farm.sampleTimeSec !== undefined ? `${Math.floor(review.farm.sampleTimeSec / 60)}. dakika ${farmLabel} örneği` : "Kapsam dışı"}</small></div>
           </div>
         </section>
         {review.limitations.map((limitation) => <StatusBanner key={limitation} tone="warning">{limitation}</StatusBanner>)}
@@ -178,7 +179,7 @@ function Screen({ model }: { model: DesignPageModel }) {
           <section className={styles.since} aria-label="Bu odağı seçtiğinizden beri"><h2>Bu odağı seçtiğinizden beri</h2>{activeFocus ? <><strong className={styles.measure}>{sinceStart.value ?? "Yeterli veri yok"}{sinceStart.value !== undefined ? unit : ""}</strong><p>{sinceStart.validObservationCount} geçerli değer, {sinceStart.eligibleMatchCount} uygun maç.</p><p className={styles.muted}>Sayısal bir değişim, genel gelişimi veya bu uygulamanın etkisini kanıtlamaz.</p></> : <p>Hazır olduğunuzda bir çalışma kartı seçin. Kartı açmak takibi başlatmaz.</p>}</section>
         </div>
         <FocusPanel {...listProps} {...progress} />
-        <section className={styles.surface}><h2>Hareketli pencere</h2><p>Güncel on dakikalık farm medyanı: <strong>{progress.currentFarm.value === undefined ? "Kullanılamıyor" : `${progress.currentFarm.value} CS`}</strong> ({progress.currentFarm.validObservationCount} geçerli değer).</p><p>Önceki medyan: <strong>{progress.previousFarm.value === undefined ? "Kullanılamıyor" : `${progress.previousFarm.value} CS`}</strong> ({progress.previousFarm.validObservationCount} geçerli değer).</p><p className={styles.muted}>Bu görünüm, maçlar iki pencereye girip çıktıkça değişir.</p></section>
+        <section className={styles.surface}><h2>Hareketli pencere</h2><p>Güncel on dakikalık {farmLabel} medyanı: <strong>{progress.currentFarm.value === undefined ? "Kullanılamıyor" : `${progress.currentFarm.value} CS`}</strong> ({progress.currentFarm.validObservationCount} geçerli değer).</p><p>Önceki medyan: <strong>{progress.previousFarm.value === undefined ? "Kullanılamıyor" : `${progress.previousFarm.value} CS`}</strong> ({progress.previousFarm.validObservationCount} geçerli değer).</p><p className={styles.muted}>Bu görünüm, maçlar iki pencereye girip çıktıkça değişir.</p></section>
       </>;
     }
   }

@@ -38,12 +38,6 @@
 
 .header { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding-bottom: 20px; }
 .brand { font-size: 1.25rem; font-weight: 750; letter-spacing: -.04em; }
-.root :global(.design-switcher) { border: 0; padding: 0; margin: 0; }
-.root :global(.design-switcher) legend { font-size: .8rem; color: var(--muted); margin-bottom: 6px; }
-.root :global(.design-switcher-options) { display: flex; flex-wrap: wrap; gap: 4px; }
-.root :global(.design-switcher-option) { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 24px; cursor: pointer; font-size: .8rem; }
-.root :global(.design-switcher-option-active) { background: #e9e6ff; color: #4232ac; }
-.root :global(.design-switcher-option) input { width: 16px; min-height: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
 .source { font-size: .8rem; color: var(--muted); }
 .navigation { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 24px 0; border-bottom: 1px solid var(--border); }
 .navigation :where(a, span) { padding: 10px 0; }

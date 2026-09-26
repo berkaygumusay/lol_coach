@@ -102,6 +102,7 @@ describe("Riot source adapter", () => {
     expect(result.status).toBe("ok");
     if (result.status !== "ok") return;
     expect(result.snapshot.player).toMatchObject({ playerId: "puuid-1", gameName: "Mira", tagLine: "TR1", server: "TR1", routingContext: "europe" });
+    expect(result.snapshot.versions.metrics).toBe("metrics-v2");
     expect(result.snapshot.matches[0]).toMatchObject({ matchId: "TR1_123", queue: "solo", result: "win", championId: "Ahri", timelineCompleteness: "complete" });
     expect(result.snapshot.matches[0].participant).toMatchObject({ role: "mid", roleState: "resolved", participantId: "1" });
     expect(result.snapshot.matches[0]).not.toHaveProperty("participants");
@@ -377,6 +378,7 @@ describe("Riot source adapter", () => {
     expect(result.detail.timeline.events[3]).toMatchObject({ actorTeamId: "100", targetTeamId: "200", context: { timestampSec: 10 } });
     expect(result.detail.timeline.events[1]).toMatchObject({ killType: "KILL_MULTI", multiKillLength: 2 });
     expect(result.detail.timeline.events[6]).toMatchObject({ itemId: 1056, context: { timestampSec: 10 } });
+    expect(result.detail.timeline.events[6].participantId).toBe("1");
     expect(result.detail.timeline.events[14]).toMatchObject({ level: 6, context: { timestampSec: 20 } });
     expect(result.detail.replay).toMatchObject({ state: "observed", data: { url: "https://replay.riotgames.com/TR1_123.rofl" } });
     expect(urls).toContain("https://europe.api.riotgames.com/lol/match/v5/matches/by-puuid/puuid-1/replays");

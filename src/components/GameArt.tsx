@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useState } from "react";
-import { objectiveLabel } from "@/src/domain/events";
+import { eventTitle, objectiveLabel } from "@/src/domain/events";
 import type { TimelineEvent } from "@/src/domain/types";
 
 const COMMUNITY_DRAGON_ASSET_BASE = "https://raw.communitydragon.org/latest/game/assets/ux/minimap/icons";
@@ -106,10 +106,15 @@ function objectiveAsset(objectiveType?: string) {
   return "camp.png";
 }
 
-export function EventIcon({ event }: { event: TimelineEvent }) {
+export function EventIcon({ event, version }: { event: TimelineEvent; version?: string }) {
   const [failed, setFailed] = useState(false);
+  if (event.type !== "major-objective") {
+    if (event.itemId !== undefined) return <ItemIcon itemId={event.itemId} version={version} />;
+    const title = eventTitle(event);
+    return <span className="event-glyph-fallback" role="img" aria-label={title}>{title}</span>;
+  }
   const objectiveType = event.objectiveType?.toLowerCase();
-  const label = event.type === "player-death" ? "Ölüm görseli" : `${objectiveLabel(event.objectiveType)} görseli`;
+  const label = `${objectiveLabel(event.objectiveType)} görseli`;
   const src = `${COMMUNITY_DRAGON_ASSET_BASE}/${objectiveAsset(objectiveType)}`;
   return (
     failed ? <span className="event-glyph-fallback" role="img" aria-label={label}>{objectiveLabel(event.objectiveType)}</span> : <Image className="event-glyph" src={src} alt={label} width={32} height={32} unoptimized onError={() => setFailed(true)} />

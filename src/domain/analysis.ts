@@ -1,6 +1,6 @@
 import { buildWindows, historicalReference, normalizeEligibleMatches } from "@/src/domain/eligibility";
 import { filterEvents } from "@/src/domain/events";
-import { earlyDeathObservation, earlyFarmObservation, earlyGoldObservation, summarizeNumeric } from "@/src/domain/metrics";
+import { earlyDeathObservation, earlyFarmObservation, earlyGoldObservation, METRIC_VERSION, summarizeNumeric } from "@/src/domain/metrics";
 import { evaluateRules, focusOptionsFor, limitFindings, type FocusOption, type RuleFinding } from "@/src/domain/registry";
 import type { AnalysisSnapshot, Completeness, MatchDetail, MatchRecord, MetricObservation, ReplayAvailability, Role, ScopeKey, TeamRecord } from "@/src/domain/types";
 
@@ -110,6 +110,7 @@ export function buildAnalysis(snapshot: AnalysisSnapshot, config: AnalysisConfig
   const currentDeaths = windows.current.map(earlyDeathObservation);
   const previousDeaths = windows.previous.map(earlyDeathObservation);
   const ruleFindings = limitFindings(evaluateRules({ mode: config.mode, role: snapshot.scope.role, currentFarm, previousFarm }));
+  const farmName = snapshot.scope.role === "jungle" ? "orman CS" : "koridor/minyon CS";
   const currentFarmSummary = summarizeNumeric(currentFarm);
   const previousFarmSummary = summarizeNumeric(previousFarm);
   const findings: FindingViewModel[] = ruleFindings.length > 0
@@ -117,12 +118,12 @@ export function buildAnalysis(snapshot: AnalysisSnapshot, config: AnalysisConfig
     : currentFarmSummary.value !== undefined && previousFarmSummary.value !== undefined
       ? [{
           id: "AR07:descriptive-farm",
-          title: "Erken farmın ölçüldü",
-          observation: `On dakikalık farm medyanın ${currentFarmSummary.count} geçerli maçta ${currentFarmSummary.value} CS oldu; önceki ${previousFarmSummary.count} maçta bu değer ${previousFarmSummary.value} CS idi.`,
+          title: `Erken ${farmName} ölçüldü`,
+          observation: `On dakikalık ${farmName} medyanın ${currentFarmSummary.count} geçerli maçta ${currentFarmSummary.value} CS oldu; önceki ${previousFarmSummary.count} maçta bu değer ${previousFarmSummary.value} CS idi.`,
           limitation: "Bu tanımlayıcı bir karşılaştırmadır; kaçırılan son vuruşların veya genel becerinin teşhisi değildir.",
           metricId: "M01.lane-farm",
           ruleId: "AR07",
-          version: "metrics-v1",
+          version: METRIC_VERSION,
           evidence: { currentValues: currentFarm, previousValues: previousFarm, currentCount: currentFarmSummary.count, previousCount: previousFarmSummary.count },
         }]
       : [];

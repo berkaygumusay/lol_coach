@@ -1,5 +1,6 @@
 import type { AnalysisSnapshot, AvailableData, ChampionMastery, MatchDetail, MatchDetailResult, MatchRecord, ParticipantRecord, PlayerProfile, Provenance, Queue, RankEntry, Role, TeamRecord, TimelineEvent, TimelineFrame, TimelineValues } from "@/src/domain/types";
 import type { AnalysisRequest, SourceAdapter, SourceResult } from "@/src/server/adapters/source";
+import { METRIC_VERSION } from "@/src/domain/metrics";
 
 type JsonRecord = Record<string, unknown>;
 type Fetcher = typeof fetch;
@@ -263,6 +264,8 @@ function timelineEvents(matchId: string, rawFrames: JsonRecord[], participantId:
         ? "player-death"
         : objective ? "major-objective" : "other",
       ...(type === "CHAMPION_KILL" && victimId ? { participantId: victimId, victimChampionId: championIdFor(victim) } : {}),
+      ...(type !== "CHAMPION_KILL" && participantIdFor(event.participantId) ? { participantId: participantIdFor(event.participantId) } : {}),
+      ...(type !== "CHAMPION_KILL" && victimId ? { victimChampionId: championIdFor(victim) } : {}),
       ...(killerParticipantId ? { killerParticipantId, actorParticipantId: killerParticipantId } : {}),
       ...(actorTeamId ? { actorTeamId, teamId: actorTeamId } : objective && !building && sourceTeamId ? { actorTeamId: sourceTeamId, teamId: sourceTeamId } : {}),
       ...(building && sourceTeamId ? { targetTeamId: sourceTeamId } : {}),
@@ -510,7 +513,7 @@ export function createRiotAdapter(fetcher: Fetcher = fetch): SourceAdapter {
           profile: profileData(summoner, ranks, masteries, challenges),
           matches,
           completeness: incomplete ? "partial" : "complete",
-          versions: { normalizer: LIVE_CONFIGURATION, metrics: "metrics-v1", rules: "rules-live-unvalidated-v1", content: "content-v1" },
+          versions: { normalizer: LIVE_CONFIGURATION, metrics: METRIC_VERSION, rules: "rules-live-unvalidated-v1", content: "content-v1" },
           provenance: liveSource,
         };
         snapshotCache.set(cacheKey, { expiresAt: asOfMs + CACHE_TTL_MS, snapshot });

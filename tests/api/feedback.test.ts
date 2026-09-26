@@ -9,7 +9,7 @@ describe("feedback route", () => {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         findingId: "AR07:descriptive-farm",
-        findingVersion: "metrics-v1",
+        findingVersion: "metrics-v2",
         scopeId: "demo-player|TR1|solo|mid",
         category: "unclear-suggestion",
         note: "The comparison is clear but I need more context.",
@@ -20,7 +20,7 @@ describe("feedback route", () => {
 
     expect(response.status).toBe(200);
     expect(body.status).toBe("accepted");
-    expect(body.feedback).toMatchObject({ findingId: "AR07:descriptive-farm", findingVersion: "metrics-v1", scopeId: "demo-player|TR1|solo|mid", category: "unclear-suggestion" });
+    expect(body.feedback).toMatchObject({ findingId: "AR07:descriptive-farm", findingVersion: "metrics-v2", scopeId: "demo-player|TR1|solo|mid", category: "unclear-suggestion" });
   });
 
   it("rejects unknown categories and oversized notes", async () => {

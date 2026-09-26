@@ -27,6 +27,9 @@ describe("versioned rule and content registry", () => {
     expect(findings[0].ruleId).toBe("AR01");
     expect(findings[0].family).toBe("economy");
     expect(findings[0].focusOption?.generic).toBe(false);
+    expect(findings[0].title).toContain("koridor/minyon CS");
+    expect(findings[0].observation).toContain("koridor/minyon CS");
+    expect(createRegistry("demo").studyCards.find((card) => card.id === "SC01")?.tracks).toContain("koridor/minyon CS");
   });
 
   it("returns clearly generic options when no personalized rule is valid", () => {

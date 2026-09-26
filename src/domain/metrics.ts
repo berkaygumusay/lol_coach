@@ -1,6 +1,6 @@
 import type { MatchRecord, MetricObservation, TimelineFrame } from "@/src/domain/types";
 
-const METRIC_VERSION = "metrics-v1";
+export const METRIC_VERSION = "metrics-v2";
 
 function observation<T>(match: MatchRecord, metricId: string, state: MetricObservation<T>["state"], value?: T, details: Partial<MetricObservation<T>> = {}): MetricObservation<T> {
   return {

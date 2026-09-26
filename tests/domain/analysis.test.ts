@@ -11,7 +11,7 @@ const snapshot: AnalysisSnapshot = {
   player: DEMO_PLAYER,
   matches: FX01.matches,
   completeness: "complete",
-  versions: { normalizer: "normalizer-v1", metrics: "metrics-v1", rules: "rules-v1", content: "content-v1" },
+  versions: { normalizer: "normalizer-v1", metrics: "metrics-v2", rules: "rules-v1", content: "content-v1" },
   provenance: DEMO_PROVENANCE,
 };
 
@@ -23,8 +23,15 @@ describe("analysis view composition", () => {
     expect(view.coverage.currentCount).toBe(10);
     expect(view.coverage.previousCount).toBe(10);
     expect(view.provenance.mode).toBe("demo");
-    expect(view.versions.metrics).toBe("metrics-v1");
+    expect(view.versions.metrics).toBe("metrics-v2");
     expect(view.findings.length).toBeLessThanOrEqual(3);
+  });
+
+  it("labels descriptive lane-farm findings as lane/minion CS", () => {
+    const finding = buildAnalysis(snapshot, { mode: "live", anchorMaxAgeSec: 30 }).findings.find((item) => item.id === "AR07:descriptive-farm");
+
+    expect(finding?.title).toContain("koridor/minyon CS");
+    expect(finding?.observation).toContain("koridor/minyon CS");
   });
 
   it("builds an older match review with only preceding references", () => {

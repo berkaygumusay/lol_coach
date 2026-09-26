@@ -81,6 +81,7 @@ describe("focus lifecycle and chronology", () => {
 
     expect(focusNeedsReview(record, FX01.matches, versions)).toBe(false);
     expect(focusNeedsReview(record, [{ ...FX01.matches[0], correctionRevision: 1 }], versions)).toBe(true);
+    expect(versions.metrics).toBe("metrics-v1");
     expect(focusNeedsReview(record, FX01.matches, { ...versions, metrics: "metrics-v2" })).toBe(true);
   });
 });

@@ -17,7 +17,7 @@ test("personal panel features a factual finding with evidence and focus actions"
   await expect(lead.getByRole("button", { name: "Kanıtı göster" })).toBeFocused();
   await lead.getByRole("link", { name: "Odak seç" }).click();
   await expect(page.getByRole("heading", { name: "Odak takibi" })).toBeVisible();
-  await page.getByRole("link", { name: /Erken farmını gözden geçir/ }).click();
+  await page.getByRole("link", { name: /Erken koridor\/minyon CS değerini gözden geçir/ }).click();
   await page.getByRole("button", { name: "Bu odağı takip etmeye başla" }).click();
   await expect(page.getByRole("region", { name: "Dondurulmuş başlangıç bazı" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Bu odağı seçtiğinizden beri" })).toBeVisible();
@@ -111,4 +111,10 @@ test("personal panel is the only design and has no design switcher", async ({ pa
   await page.keyboard.press("Enter");
   await expect(page.getByRole("region", { name: "Öne çıkan gözlem" })).toBeVisible();
   await expect(page).toHaveURL(/design=revolut/);
+});
+
+test("personal panel stylesheet has no removed design switcher rules", async () => {
+  const { readFileSync } = await import("node:fs");
+  const stylesheet = readFileSync(new URL("../../src/components/designs/PersonalPanelDesign.module.css", import.meta.url), "utf8");
+  expect(stylesheet).not.toContain("design-switcher");
 });

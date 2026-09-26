@@ -62,8 +62,8 @@ export type RuleInput = {
 };
 
 const cardData: Omit<StudyCard, "status">[] = [
-  { id: "SC01", version: "content-v1", title: "Erken farmını gözden geçir", roles: ["top", "mid", "bot"], generic: false, explanation: "Erken farmını kendi maçlarının bağlamında incele.", activity: "Daha düşük farm değerine sahip bir maçı çevresindeki bağlamla karşılaştır.", tracks: "Uygun maçlarda onuncu dakika farmı.", cannotInfer: "Uygulama kaçırılan son vuruşları, kaynakların neden kullanılamadığını veya daha fazla farmın doğru karar olup olmadığını doğrulayamaz." },
-  { id: "SC02", version: "content-v1", title: "Farm tutarlılığını incele", roles: ["top", "mid", "bot"], generic: false, explanation: "Erken farm sonuçları farklı olan iki maçı karşılaştır.", activity: "Her düşük değerin aynı nedene sahip olduğunu varsaymadan bir bağlam sorusu belirle.", tracks: "Geçerli farm değerlerinin dağılımı ve MAD değeri.", cannotInfer: "Daha dar bir değişim aralığı otomatik olarak daha iyi oyun anlamına gelmez." },
+  { id: "SC01", version: "content-v1", title: "Erken koridor/minyon CS değerini gözden geçir", roles: ["top", "mid", "bot"], generic: false, explanation: "Onuncu dakikadaki koridor/minyon CS değerini kendi maçlarının bağlamında incele.", activity: "Daha düşük koridor/minyon CS değerine sahip bir maçı çevresindeki bağlamla karşılaştır.", tracks: "Uygun maçlarda onuncu dakika koridor/minyon CS değeri.", cannotInfer: "Uygulama kaçırılan son vuruşları, kaynakların neden kullanılamadığını veya daha fazla koridor/minyon CS değerinin doğru karar olup olmadığını doğrulayamaz." },
+  { id: "SC02", version: "content-v1", title: "Koridor/minyon CS tutarlılığını incele", roles: ["top", "mid", "bot"], generic: false, explanation: "Erken koridor/minyon CS sonuçları farklı olan iki maçı karşılaştır.", activity: "Her düşük değerin aynı nedene sahip olduğunu varsaymadan bir bağlam sorusu belirle.", tracks: "Geçerli koridor/minyon CS değerlerinin dağılımı ve MAD değeri.", cannotInfer: "Daha dar bir değişim aralığı otomatik olarak daha iyi oyun anlamına gelmez." },
   { id: "SC03", version: "content-v1", title: "Erken orman ekonomini gözden geçir", roles: ["jungle"], generic: false, explanation: "Erken orman ekonomisini gözlemlenen ölçümler birlikteyken incele.", activity: "Bir maçta erken farmı, altını ve deneyimi karşılaştır.", tracks: "Onaylanmış erken orman ekonomisi gözlemleri.", cannotInfer: "Uygulama rota verimliliğini, baskın fırsatını veya en iyi rotayı doğrulayamaz." },
   { id: "SC04", version: "content-v1", title: "Erken ölümlerini gözden geçir", roles: ["top", "jungle", "mid", "bot", "support"], generic: true, explanation: "Kayıtlı ölüm zamanlarını bir inceleme yardımcısı olarak kullan.", activity: "Erken bir olayı aç ve o anda hangi bilgilere ve seçeneklere sahip olduğunu sor.", tracks: "On dakikadan önce doğrulanmış ölümü bulunan maçlar.", cannotInfer: "Uygulama ölümün nedenini, önlenebilir olup olmadığını veya maç sonucuna etkisini doğrulayamaz." },
   { id: "SC05", version: "content-v1", title: "Görüş etkinliğini gözden geçir", roles: ["top", "jungle", "mid", "bot", "support"], generic: true, explanation: "Adlandırılmış görüş etkinliğini rol ve süre bağlamıyla incele.", activity: "Görüş alışkanlığının incelemek istediğin bir yönünü seç.", tracks: "Totem veya görüş skoru gibi adlandırılmış etkinlik ölçümleri.", cannotInfer: "Uygulama belirli bir totemin faydasını veya güvenliğini doğrulayamaz." },
@@ -103,15 +103,15 @@ export function evaluateRules(input: RuleInput): RuleFinding[] {
     id: "AR01:synthetic",
     ruleId: "AR01",
     family: "economy",
-    title: "Erken farmını gözden geçir",
-    observation: `On dakikalık farm medyanın önceki maçlarda ${previous} CS iken bu maçlarda ${current} CS oldu.`,
+    title: "Erken koridor/minyon CS değerini gözden geçir",
+    observation: `On dakikalık koridor/minyon CS medyanın önceki maçlarda ${previous} CS iken bu maçlarda ${current} CS oldu.`,
     limitation: "Bu yalnızca farm farkını gösterir; nedenini göstermez.",
     metricId: "M01.lane-farm",
     version: "rules-demo-v1",
     evidence: { currentValues: input.currentFarm, previousValues: input.previousFarm, currentCount: input.currentFarm.length, previousCount: input.previousFarm.length },
     focusOption: {
       id: "AR01:synthetic:SC01",
-      title: "Erken farmını gözden geçir",
+      title: "Erken koridor/minyon CS değerini gözden geçir",
       generic: false,
       reason: "Sentetik demo kuralı bir erken farm karşılaştırması ortaya çıkardı.",
       metricId: "M01.lane-farm",
