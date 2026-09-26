@@ -1,0 +1,167 @@
+import { buildWindows, historicalReference, normalizeEligibleMatches } from "@/src/domain/eligibility";
+import { filterEvents } from "@/src/domain/events";
+import { earlyDeathObservation, earlyFarmObservation, earlyGoldObservation, summarizeNumeric } from "@/src/domain/metrics";
+import { evaluateRules, focusOptionsFor, limitFindings, type FocusOption, type RuleFinding } from "@/src/domain/registry";
+import type { AnalysisSnapshot, Completeness, MatchRecord, MetricObservation, Role, ScopeKey } from "@/src/domain/types";
+
+export type AnalysisConfig = {
+  mode: "demo" | "live";
+  synthetic?: boolean;
+  anchorMaxAgeSec?: number;
+};
+
+export type FindingViewModel = {
+  id: string;
+  title: string;
+  observation: string;
+  limitation: string;
+  metricId: string;
+  ruleId?: string;
+  version: string;
+  evidence: {
+    currentValues: number[];
+    previousValues: number[];
+    currentCount: number;
+    previousCount: number;
+  };
+};
+
+export type AnalysisViewModel = {
+  scope: ScopeKey;
+  player: AnalysisSnapshot["player"];
+  provenance: AnalysisSnapshot["provenance"];
+  versions: AnalysisSnapshot["versions"];
+  completeness: Completeness;
+  coverage: {
+    currentCount: number;
+    previousCount: number;
+    currentIds: string[];
+    previousIds: string[];
+    discovery: "complete" | "unresolved" | "provisional";
+    lastCheckedAtMs: number;
+  };
+  metrics: {
+    farm: { current: ReturnType<typeof summarizeNumeric>; previous: ReturnType<typeof summarizeNumeric> };
+    earlyDeath: { currentCount: number; currentValid: number; previousCount: number; previousValid: number };
+  };
+  findings: FindingViewModel[];
+  focusOptions: FocusOption[];
+  recentMatches: MatchSummary[];
+  eligibleMatches: MatchRecord[];
+  limitations: string[];
+};
+
+export type MatchReviewViewModel = {
+  scope: ScopeKey;
+  player: AnalysisSnapshot["player"];
+  provenance: AnalysisSnapshot["provenance"];
+  match: MatchRecord;
+  referenceMatchIds: string[];
+  referenceMatches: MatchSummary[];
+  farm: MetricObservation<number>;
+  earlyDeath: MetricObservation<boolean>;
+  events: ReturnType<typeof filterEvents>;
+  limitations: string[];
+};
+
+function numericValues(matches: MatchRecord[], metric: (match: MatchRecord) => MetricObservation<number>, config: AnalysisConfig): number[] {
+  return matches.map((match) => metric(match)).filter((observation) => observation.state === "observed" && observation.value !== undefined).map((observation) => observation.value as number);
+}
+
+export type MatchSummary = {
+  matchId: string;
+  championId: string;
+  result: MatchRecord["result"];
+  gameStartMs: number;
+  durationSec: number;
+  timelineCompleteness: Completeness;
+};
+
+function matchSummary(match: MatchRecord): MatchSummary {
+  return {
+    matchId: match.matchId,
+    championId: match.championId,
+    result: match.result,
+    gameStartMs: match.gameStartMs,
+    durationSec: Math.round((match.gameEndMs - match.gameStartMs) / 1000),
+    timelineCompleteness: match.timelineCompleteness,
+  };
+}
+
+export function buildAnalysis(snapshot: AnalysisSnapshot, config: AnalysisConfig): AnalysisViewModel {
+  const history = normalizeEligibleMatches(snapshot);
+  const windows = buildWindows(history, snapshot.scope);
+  const currentFarm = numericValues(windows.current, (match) => earlyFarmObservation(match, { maxAgeSec: config.anchorMaxAgeSec }), config);
+  const previousFarm = numericValues(windows.previous, (match) => earlyFarmObservation(match, { maxAgeSec: config.anchorMaxAgeSec }), config);
+  const currentDeaths = windows.current.map(earlyDeathObservation);
+  const previousDeaths = windows.previous.map(earlyDeathObservation);
+  const ruleFindings = limitFindings(evaluateRules({ mode: config.mode, role: snapshot.scope.role, currentFarm, previousFarm }));
+  const currentFarmSummary = summarizeNumeric(currentFarm);
+  const previousFarmSummary = summarizeNumeric(previousFarm);
+  const findings: FindingViewModel[] = ruleFindings.length > 0
+    ? ruleFindings.map((finding: RuleFinding) => finding)
+    : currentFarmSummary.value !== undefined && previousFarmSummary.value !== undefined
+      ? [{
+          id: "AR07:descriptive-farm",
+          title: "Erken farmın ölçüldü",
+          observation: `On dakikalık farm medyanın ${currentFarmSummary.count} geçerli maçta ${currentFarmSummary.value} CS oldu; önceki ${previousFarmSummary.count} maçta bu değer ${previousFarmSummary.value} CS idi.`,
+          limitation: "Bu tanımlayıcı bir karşılaştırmadır; kaçırılan son vuruşların veya genel becerinin teşhisi değildir.",
+          metricId: "M01.lane-farm",
+          ruleId: "AR07",
+          version: "metrics-v1",
+          evidence: { currentValues: currentFarm, previousValues: previousFarm, currentCount: currentFarmSummary.count, previousCount: previousFarmSummary.count },
+        }]
+      : [];
+  const limitations: string[] = [];
+
+  if (windows.discovery !== "complete") limitations.push("Bu geçmiş henüz kesinleşmiş son on maç anlık görüntüsü değil.");
+  if (currentFarm.length !== windows.current.length || previousFarm.length !== windows.previous.length) limitations.push("Bazı ölçümler kullanılamıyor; metrik sayıları maç sayılarından ayrı gösterilir.");
+
+  return {
+    scope: snapshot.scope,
+    player: snapshot.player,
+    provenance: snapshot.provenance,
+    versions: snapshot.versions,
+    completeness: snapshot.completeness,
+    coverage: {
+      currentCount: windows.current.length,
+      previousCount: windows.previous.length,
+      currentIds: windows.current.map((match) => match.matchId),
+      previousIds: windows.previous.map((match) => match.matchId),
+      discovery: windows.discovery,
+      lastCheckedAtMs: snapshot.asOfMs,
+    },
+    metrics: {
+      farm: { current: currentFarmSummary, previous: previousFarmSummary },
+      earlyDeath: {
+        currentCount: currentDeaths.filter((observation) => observation.value === true).length,
+        currentValid: currentDeaths.filter((observation) => observation.state === "observed").length,
+        previousCount: previousDeaths.filter((observation) => observation.value === true).length,
+        previousValid: previousDeaths.filter((observation) => observation.state === "observed").length,
+      },
+    },
+    findings,
+    focusOptions: focusOptionsFor(snapshot.scope.role, config.mode, ruleFindings),
+    recentMatches: windows.current.map(matchSummary),
+    eligibleMatches: history.matches,
+    limitations,
+  };
+}
+
+export function buildMatchReview(snapshot: AnalysisSnapshot, matchId: string, config: AnalysisConfig): MatchReviewViewModel {
+  const history = normalizeEligibleMatches(snapshot);
+  const match = history.matches.find((item) => item.matchId === matchId);
+  if (!match) throw new Error(`Match not found: ${matchId}`);
+  return {
+    scope: snapshot.scope,
+    player: snapshot.player,
+    provenance: snapshot.provenance,
+    match,
+    referenceMatchIds: historicalReference(history, matchId).map((item) => item.matchId),
+    referenceMatches: historicalReference(history, matchId).map(matchSummary),
+    farm: earlyFarmObservation(match, { maxAgeSec: config.anchorMaxAgeSec }),
+    earlyDeath: earlyDeathObservation(match),
+    events: filterEvents(match.events, "all"),
+    limitations: match.timelineCompleteness === "complete" ? [] : ["Bu maçın olay ayrıntıları tam değil."],
+  };
+}

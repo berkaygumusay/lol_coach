@@ -1,0 +1,84 @@
+import { expect, test } from "@playwright/test";
+
+// Run after Task 8 connects PersonalPanelDesign to the shared renderer.
+test("personal panel features a factual finding with evidence and focus actions", async ({ page }) => {
+  await page.goto("/?design=revolut");
+  await expect(page.locator('[data-design="revolut"]')).toBeVisible();
+  await page.getByRole("button", { name: "Demo veriyi aç" }).click();
+  const lead = page.getByRole("region", { name: "Öne çıkan gözlem" });
+  await expect(lead.locator(".finding-card")).toHaveCount(1);
+  await expect(page.locator(".finding-list .finding-card").first()).toBeVisible();
+  await expect(page.locator(".coverage-grid")).toBeVisible();
+  await expect(lead.getByRole("heading", { level: 3 })).toBeVisible();
+  await expect(lead.getByRole("link", { name: "Odak seç" })).toHaveAttribute("href", /design=revolut/);
+  await lead.getByRole("button", { name: "Kanıtı göster" }).click();
+  await expect(page.getByRole("dialog")).toContainText("Metrik kapsamı");
+  await page.getByRole("button", { name: "Kanıtı kapat" }).click();
+  await expect(lead.getByRole("button", { name: "Kanıtı göster" })).toBeFocused();
+  await lead.getByRole("link", { name: "Odak seç" }).click();
+  await expect(page.getByRole("heading", { name: "Odak takibi" })).toBeVisible();
+  await page.getByRole("link", { name: /Erken farmını gözden geçir/ }).click();
+  await page.getByRole("button", { name: "Bu odağı takip etmeye başla" }).click();
+  await expect(page.getByRole("region", { name: "Dondurulmuş başlangıç bazı" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Bu odağı seçtiğinizden beri" })).toBeVisible();
+  const baseline = page.getByRole("region", { name: "Dondurulmuş başlangıç bazı" });
+  const baselineText = async () => (await baseline.innerText()).replace(/\s+/g, " ").trim();
+  const frozen = await baselineText();
+  await page.getByRole("button", { name: "Takibi duraklat" }).click();
+  await expect.poll(baselineText).toBe(frozen);
+  await page.getByRole("button", { name: "Takibe devam et" }).click();
+  await expect.poll(baselineText).toBe(frozen);
+  await expect(page.locator(".progress-grid")).toBeVisible();
+});
+
+test("personal panel presents both teams and controlled event details", async ({ page }) => {
+  await page.goto("/match-review/solo-mid-01?queue=solo&role=mid&design=revolut");
+  await expect(page.locator('[data-design="revolut"]')).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /Galibiyet|Mağlubiyet/ })).toBeVisible();
+  await expect(page.locator(".match-summary-strip")).toBeVisible();
+  const teams = page.getByRole("region", { name: "Takım karşılaştırması" });
+  await expect(teams.getByText("Senin takımın", { exact: true })).toBeVisible();
+  await expect(teams.getByText("Rakip takım", { exact: true })).toBeVisible();
+  await expect(teams.getByRole("img", { name: /şampiyon görseli/ })).toHaveCount(10);
+  const event = page.getByRole("button", { name: /Zaman notu/ }).first();
+  await event.click();
+  await expect(event).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator(".event-detail")).toBeVisible();
+  await expect(page.getByText(/Olay ayrıntısı/)).toBeVisible();
+  await expect(page.getByRole("img", { name: "LoL haritası" })).toBeVisible();
+});
+
+test("personal panel fits 390px across destinations and expanded detail", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const path of ["/", "/overview", "/match-review/solo-mid-01", "/progress"]) {
+    await page.goto(`${path}?queue=solo&role=mid&design=revolut`);
+    await expect(page.locator('[data-design="revolut"]')).toBeVisible();
+    await page.getByText(/^Analiz kapsamı/, { exact: false }).first().click();
+    await expect(page.getByRole("combobox", { name: "Kuyruk", exact: true })).toBeVisible();
+    if (path === "/overview") {
+      await page.getByRole("button", { name: "Kanıtı göster" }).first().click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+    } else if (path.includes("match-review")) {
+      await page.getByRole("button", { name: /Zaman notu/ }).first().click();
+      await expect(page.getByText(/Olay ayrıntısı/)).toBeVisible();
+    } else if (path === "/progress") {
+      await expect(page.getByRole("heading", { name: "Odak takibi" })).toBeVisible();
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  }
+});
+
+test("personal panel keeps native keyboard controls and visible focus", async ({ page }) => {
+  await page.goto("/?design=revolut");
+  const selected = page.getByRole("radio", { name: "Kişisel Panel" });
+  await expect(selected).toBeChecked();
+  await selected.focus();
+  await expect(selected).toBeFocused();
+  expect(await selected.evaluate((element) => getComputedStyle(element).outlineStyle)).not.toBe("none");
+  await page.getByRole("textbox", { name: "Riot ID" }).fill("Mira#TR1");
+  await page.getByRole("button", { name: "Demo veriyi aç" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("region", { name: "Öne çıkan gözlem" })).toBeVisible();
+  await expect(page).toHaveURL(/design=revolut/);
+});
