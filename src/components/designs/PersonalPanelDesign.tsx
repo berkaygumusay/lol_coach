@@ -146,6 +146,7 @@ function Screen({ model }: { model: DesignPageModel }) {
       const { review } = model;
       const { match } = review;
       const duration = Math.floor((match.gameEndMs - match.gameStartMs) / 60_000);
+      const hasCompleteKda = [match.participant.stats.kills, match.participant.stats.deaths, match.participant.stats.assists].every((value) => value !== undefined);
       return <>
         <section className={styles.result} data-result={match.result}>
           <h1>{match.championId} · {match.result === "win" ? "Galibiyet" : "Mağlubiyet"}</h1>
@@ -154,7 +155,7 @@ function Screen({ model }: { model: DesignPageModel }) {
           <div className={`${styles.stats} match-summary-strip`} aria-label="Maç özeti istatistikleri">
             <div><SummaryIcon kind="result" outcome={match.result} /><span>Sonuç</span><strong>{match.result === "win" ? "Galibiyet" : "Mağlubiyet"}</strong><small>{queueLabel(review.scope.queue)}</small></div>
             <div><SummaryIcon kind="duration" /><span>Süre</span><strong>{duration} dk</strong><small>{roleLabel(review.scope.role)}</small></div>
-            <div><SummaryIcon kind="score" /><span>Skor</span><strong>{[match.participant.stats.kills, match.participant.stats.deaths, match.participant.stats.assists].every((value) => value !== undefined) ? `${match.participant.stats.kills} / ${match.participant.stats.deaths} / ${match.participant.stats.assists}` : "Kullanılamıyor"}</strong><small>K / Ö / A{[match.participant.stats.kills, match.participant.stats.deaths, match.participant.stats.assists].some((value) => value === undefined) ? ": Kullanılamıyor" : ""}</small></div>
+            <div><SummaryIcon kind="score" /><span>Skor</span><strong>{hasCompleteKda ? `${match.participant.stats.kills} / ${match.participant.stats.deaths} / ${match.participant.stats.assists}` : "Kullanılamıyor"}</strong><small>K / Ö / A{hasCompleteKda ? "" : ": Kullanılamıyor"}</small></div>
             <div><SummaryIcon kind="early" /><span>Erken oyun</span><strong>{review.farm.state === "observed" && review.farm.value !== undefined ? `${review.farm.value} CS` : "Kullanılamıyor"}</strong><small>{review.farm.state === "observed" && review.farm.sampleTimeSec !== undefined ? `${Math.floor(review.farm.sampleTimeSec / 60)}. dakika örneği` : "Kapsam dışı"}</small></div>
           </div>
         </section>

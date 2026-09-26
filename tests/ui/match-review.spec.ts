@@ -16,7 +16,7 @@ test("match review exposes supported event filters", async ({ page }) => {
   await expect(teams.getByRole("heading", { name: "Takımlar" })).toBeVisible();
   await expect(teams.getByText("Senin takımın", { exact: true }).first()).toBeVisible();
   await expect(teams.getByText("Rakip takım", { exact: true }).first()).toBeVisible();
-  await expect(teams.getByRole("img", { name: /şampiyon görseli/ })).toHaveCount(10);
+  await expect(teams.locator(".team-player-row .champion-portrait")).toHaveCount(10);
   await expect(page.locator('img[alt="Ejderha görseli"]').first()).toHaveAttribute("src", /raw\.communitydragon\.org/);
   await expect(page.locator("svg.event-glyph")).toHaveCount(0);
 
@@ -41,10 +41,15 @@ test("match review exposes supported event filters", async ({ page }) => {
 });
 
 test("match report layers the full scoreboard, objectives, timeline and replay action", async ({ page }) => {
+  await page.route("**/data/tr_TR/champion.json", (route) => route.fulfill({ json: { data: {
+    Annie: { key: "1", id: "Annie", name: "Annie" },
+    Olaf: { key: "2", id: "Olaf", name: "Olaf" },
+  } } }));
   await page.route("**/api/demo/match/**", async (route) => {
     const response = await route.fetch();
     const body = await response.json();
     body.match.version = "16.18.1";
+    body.teams[0].bans.push({ championId: "99999" });
     body.replay = { state: "observed", data: { url: "https://replay.riotgames.com/TR1_DEMO.rofl" } };
     await route.fulfill({ response, json: body });
   });
@@ -54,7 +59,7 @@ test("match report layers the full scoreboard, objectives, timeline and replay a
   await expect(page.getByText("Harita: Sihirdar Vadisi")).toBeVisible();
   await expect(page.getByText("Yama: 16.18.1")).toBeVisible();
   const teams = page.getByRole("region", { name: "Takım karşılaştırması" });
-  await expect(teams.getByRole("img", { name: /şampiyon görseli/ })).toHaveCount(10);
+  await expect(teams.locator(".team-player-row .champion-portrait")).toHaveCount(10);
   const scoreboard = page.getByText("Detaylı skor tablosunu aç");
   await scoreboard.click();
   await expect(teams.getByRole("table", { name: "Detaylı skor tablosu" })).toBeVisible();
@@ -65,6 +70,10 @@ test("match report layers the full scoreboard, objectives, timeline and replay a
   await expect(teams.getByRole("img", { name: /Rün görseli/ }).first()).toHaveAttribute("src", /ddragon\.leagueoflegends\.com%2Fcdn%2Fimg%2Fperk-images/);
   await expect(teams.getByText("Hedefler ve yasaklamalar").first()).toBeVisible();
   await expect(teams.getByText("Galibiyet", { exact: true }).first()).toBeVisible();
+  const bans = teams.locator(".team-objectives").first();
+  await expect(bans.getByText("Annie", { exact: false })).toBeVisible();
+  await expect(bans.getByRole("img", { name: "Annie şampiyon görseli" })).toHaveAttribute("aria-label", "Annie şampiyon görseli");
+  await expect(bans).toContainText("Bilinmeyen şampiyon (ID 99999)");
 
   const filters = page.getByRole("group", { name: "Olay filtreleri" });
   await expect(filters.getByRole("button", { name: /Tüm notlar/ })).toHaveAttribute("aria-pressed", "true");
@@ -91,11 +100,16 @@ test("match report labels missing fields unavailable and shows replay unavailabl
     const response = await route.fetch();
     const body = await response.json();
     body.match.participant.stats = {};
+    body.match.participants = body.match.participants.map((player: { stats: Record<string, number | undefined> }) => ({ ...player, stats: {} }));
     body.replay = { state: "unavailable", reason: "Riot replay is unavailable for this match." };
     await route.fulfill({ response, json: body });
   });
   await page.goto("/match-review/solo-mid-01?queue=solo&role=mid&design=revolut");
   await expect(page.getByText("K / Ö / A: Kullanılamıyor")).toBeVisible();
+  await page.getByText("Detaylı skor tablosunu aç").click();
+  const scoreboard = page.getByRole("table", { name: "Detaylı skor tablosu" });
+  await expect(scoreboard.locator('td[data-label="Koridor CS"] .scoreboard-mobile-value').first()).toHaveText("Kullanılamıyor");
+  await expect(scoreboard.locator('td[data-label="Şampiyon hasarı"] .scoreboard-mobile-value').first()).toHaveText("Kullanılamıyor");
   await expect(page.getByText("Replay bu maç için kullanılamıyor.")).toBeVisible();
   await expect(page.getByRole("link", { name: /Replay dosyasını indir/ })).toHaveCount(0);
 });

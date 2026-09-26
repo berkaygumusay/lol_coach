@@ -39,7 +39,7 @@ test("personal panel presents both teams and controlled event details", async ({
   const teams = page.getByRole("region", { name: "Takım karşılaştırması" });
   await expect(teams.getByText("Senin takımın", { exact: true }).first()).toBeVisible();
   await expect(teams.getByText("Rakip takım", { exact: true }).first()).toBeVisible();
-  await expect(teams.getByRole("img", { name: /şampiyon görseli/ })).toHaveCount(10);
+  await expect(teams.locator(".team-player-row .champion-portrait")).toHaveCount(10);
   const event = page.getByRole("button", { name: /Zaman notu/ }).first();
   await event.click();
   await expect(event).toHaveAttribute("aria-expanded", "true");
@@ -80,6 +80,20 @@ test("personal panel fits 390px across destinations and expanded detail", async 
       await page.getByText("Detaylı skor tablosunu aç").click();
       await expect(page.getByRole("table", { name: "Detaylı skor tablosu" })).toBeVisible();
       await page.locator(".scoreboard-disclosure").scrollIntoViewIfNeeded();
+      const firstLabeledCell = page.locator('.scoreboard-scroll td[data-label="Takım"]').first();
+      await expect(firstLabeledCell.locator(".scoreboard-mobile-label")).toHaveText("Takım");
+      const separation = await firstLabeledCell.evaluate((cell) => {
+        const label = cell.querySelector<HTMLElement>(".scoreboard-mobile-label");
+        const value = cell.querySelector<HTMLElement>(".scoreboard-mobile-value");
+        if (!label || !value || cell.closest("table")?.getAttribute("aria-label") !== "Detaylı skor tablosu") return null;
+        const style = getComputedStyle(cell);
+        return { display: style.display, gridGap: style.columnGap, labelDisplay: getComputedStyle(label).display, valueDisplay: getComputedStyle(value).display };
+      });
+      expect(separation).not.toBeNull();
+      expect(separation).toMatchObject({ display: "grid", gridGap: "10px", labelDisplay: "block" });
+      expect(separation!.valueDisplay).not.toBe("none");
+      await expect(firstLabeledCell.locator(".scoreboard-mobile-value")).toBeVisible();
+      await expect(page.getByRole("columnheader", { name: "Takım", exact: true })).toHaveAttribute("scope", "col");
       await page.screenshot({ path: "/tmp/lol-coach-task2-mobile.png" });
     } else if (path === "/progress") {
       await expect(page.getByRole("heading", { name: "Odak takibi" })).toBeVisible();
