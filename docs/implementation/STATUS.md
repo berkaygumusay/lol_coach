@@ -22,15 +22,15 @@
 
 | Check | Result | Evidence |
 |---|---|---|
-| Route tests | passed | 11 tests; compact overview, rich detail, truthful unavailable state, sanitized source exceptions, and no credential/raw payload serialization |
-| `npm run test:unit` | passed | 15 files, 82 tests |
+| Route tests | passed | 12 tests; compact overview, rich detail, truthful unavailable state, sanitized source exceptions, and no credential/raw payload serialization |
+| `npm run test:unit` | passed | 15 files, 83 tests |
 | `npm run typecheck` | passed | No TypeScript errors |
 | `npm run lint` | passed | ESLint clean |
 | `npm run build` | passed | Next 16.3.5 production build; all app/API routes generated |
 | `npx playwright test --workers=1` | passed | All 15 Chromium tests passed serially |
 | Live TR1 Ranked Flex/mid overview smoke | partial | HTTP 200, live mode, 10 current / 11 eligible matches; ranks 2 and masteries 5 observed; challenges unavailable |
 | Live focused match detail smoke | rate-limited | HTTP 503; adapter reported Riot API cooldown, so participant, timeline, and replay families remain unverified by this live smoke |
-| Tracked/build credential scan | passed | No Riot token pattern found in tracked files or `.next` build output; filenames only were inspected for matches |
+| Tracked/build credential scan | passed | Tracked files and `.next` build output were scanned; the scan output listed filenames only and contained no credential-pattern matches |
 | Excluded-feature copy scan | passed | No matches in `app` or `src/components`; specs, tests, and docs were excluded because they discuss these exclusions |
 
 ## Open gates

@@ -61,6 +61,42 @@ describe("typed server routes", () => {
     expect(detail.events.length).toBeGreaterThan(body.eligibleMatches[0].events.length);
   });
 
+  it("keeps a successful live overview compact without source payloads", async () => {
+    const request = { playerId: "unresolved", routingContext: "unknown", queue: "flex" as const, role: "mid" as const, gameName: "TestPlayer", tagLine: "TR1", server: "TR1" };
+    const snapshot = demoSnapshot(request);
+    snapshot.provenance = { ...snapshot.provenance, mode: "live", source: "riot-api", snapshotId: "live-overview-test" };
+    Object.assign(snapshot, { rawRiotPayload: "live-overview-raw-sentinel" });
+    for (const match of snapshot.matches) {
+      for (const participant of match.participants ?? []) {
+        if (participant !== match.participant) Object.assign(participant, { rawRiotPayload: "live-overview-raw-sentinel" });
+      }
+    }
+
+    const adapterSpy = vi.spyOn(riotAdapter, "getSnapshot").mockResolvedValue({ status: "ok", snapshot });
+    try {
+      const response = await getLiveAnalysis(new Request("http://localhost/api/live/analysis?queue=flex&role=mid&riotId=TestPlayer%23TR1&server=TR1"));
+      const body = await response.json();
+      const serialized = JSON.stringify(body);
+      const matches = body.eligibleMatches as Array<{ events: Array<{ type: string }>; frames: Array<{ participantId: string }>; participant: { participantId: string } }>;
+
+      expect(response.status).toBe(200);
+      expect(body.provenance.mode).toBe("live");
+      expect(matches.length).toBeGreaterThan(0);
+      expect(body).not.toHaveProperty("match");
+      expect(body).not.toHaveProperty("teams");
+      expect(body).not.toHaveProperty("replay");
+      expect(matches[0]).not.toHaveProperty("participants");
+      expect(matches[0]).not.toHaveProperty("teams");
+      expect(matches[0]).not.toHaveProperty("replay");
+      expect(matches[0].events.every((event) => event.type === "player-death")).toBe(true);
+      expect(matches[0].frames.every((frame) => frame.participantId === matches[0].participant.participantId)).toBe(true);
+      expect(serialized).not.toContain("live-overview-raw-sentinel");
+      expect(serialized).not.toContain("RIOT_API_KEY");
+    } finally {
+      adapterSpy.mockRestore();
+    }
+  });
+
   it("serializes normalized live match detail without credentials or raw Riot payloads", async () => {
     const request = { playerId: "unresolved", routingContext: "unknown", queue: "flex" as const, role: "mid" as const, gameName: "TestPlayer", tagLine: "TR1", server: "TR1" };
     const snapshot = demoSnapshot(request);
