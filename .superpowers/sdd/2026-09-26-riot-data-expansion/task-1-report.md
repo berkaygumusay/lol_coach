@@ -56,3 +56,21 @@ Expected initial failure: 3 tests failed on the missing profile fields, absent `
 Implementation: `e5b4f82` (`feat: normalize focused Riot match details`).
 
 Report: committed separately after implementation as required by the task handoff.
+
+## Review fix round 1 — Leona
+
+Review findings addressed:
+
+- Non-jungle early farm now reads `laneCs` only; jungle continues to read `jungleCs`. A regression fixture with lane CS 22 and jungle CS 13 verifies the result is 22, not combined CS 35.
+- Successful but empty challenge summaries now normalize as unavailable instead of observed.
+- Added adapter coverage rejecting malformed and non-HTTPS replay URLs; both normalize unavailable without a replay URL.
+
+TDD evidence:
+
+- RED: `npm run test:unit -- tests/domain/metrics.test.ts tests/server/riot.test.ts` — 2 failures/18 passes. The new farm assertion received 35 instead of 22; empty challenges were `observed` instead of `unavailable`. The malformed and HTTP replay rejection cases passed against the existing validation behavior and now guard those branches.
+- GREEN focused: `npm run test:unit -- tests/domain/metrics.test.ts tests/server/riot.test.ts` — 2 files, 20 tests passed.
+- GREEN full: `npm run test:unit` — 15 files, 78 tests passed.
+- `npm run typecheck` — passed.
+- `npm run lint` — passed.
+
+Fix commit: `e52ce9635765d7199dd542b61d76f23219529981` (`fix: address Riot normalization review findings`).
