@@ -3,7 +3,7 @@
 ## Current checkpoint
 
 - Tasks 1–9 plus the server-side Riot ingestion path are implemented as a local, demo-first V1 surface with one Kişisel Panel/Revolut presentation design.
-- The Riot data expansion is verified on `feat/riot-data-expansion` and ready to merge into the private repository's `main` branch.
+- The verified Riot data expansion is integrated on the private repository's `main` branch.
 - Demo entry: `/`; scope controls cover Ranked Solo/Duo and Ranked Flex across all five roles.
 - Live ingestion is configured locally; the latest TR1 Ranked Flex/mid overview smoke passed, while its focused detail request was rate-limited. Live personalized rules remain disabled until the remaining V01–V10 source and validation gates are closed.
 
