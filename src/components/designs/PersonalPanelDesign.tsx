@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { CoverageSummary } from "@/src/components/CoverageSummary";
-import { DesignSwitcher } from "@/src/components/DesignSwitcher";
 import { EventList } from "@/src/components/EventList";
 import { EvidencePanel } from "@/src/components/EvidencePanel";
 import { FindingCard } from "@/src/components/FindingCard";
@@ -37,7 +36,6 @@ export function PersonalPanelDesign({ model }: { model: DesignPageModel }) {
     <div className={styles.canvas}>
       <header className={styles.header}>
         <Link className={styles.brand} href={chrome.navigation.landingHref}>League Coach</Link>
-        <DesignSwitcher value={chrome.design} onChange={chrome.onDesignChange} />
       </header>
       <div className={styles.source}><SourceState mode={chrome.mode} state={chrome.sourceState} /></div>
       {model.kind !== "landing" && <>

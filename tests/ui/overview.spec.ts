@@ -17,6 +17,7 @@ test("demo player can inspect scoped overview evidence", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Dereceli Solo/Duo · Orta" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Demo veriyi aç" })).toHaveCount(0);
 
+  await page.getByText(/Analiz kapsamı/).click();
   await page.getByLabel("Rol").selectOption("support");
   await expect(page.getByRole("heading", { name: "Dereceli Solo/Duo · Destek" })).toBeVisible();
   await expect(page).toHaveURL(/role=support/);
@@ -31,18 +32,6 @@ test("demo player can inspect scoped overview evidence", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Kanıtı kapat" })).toBeFocused();
   await page.getByRole("button", { name: "Kanıtı kapat" }).click();
   await expect(page.getByRole("button", { name: "Kanıtı göster" }).first()).toBeFocused();
-});
-
-test("switching design keeps the selected evidence open", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Demo veriyi aç" }).click();
-  await page.getByRole("button", { name: "Kanıtı göster" }).first().click();
-  await expect(page.getByText("Metrik kapsamı")).toBeVisible();
-
-  await page.getByRole("radio", { name: "Kişisel Panel" }).check();
-
-  await expect(page).toHaveURL(/design=revolut/);
-  await expect(page.getByText("Metrik kapsamı")).toBeVisible();
 });
 
 test("match review uses readable objective labels", async ({ page }) => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { AnalysisViewModel, FindingViewModel, MatchReviewViewModel } from "@/src/domain/analysis";
 import { createRegistry, focusOptionsFor, studyCard, type FocusOption } from "@/src/domain/registry";
@@ -10,7 +10,7 @@ import { createFocus, matchesSinceFocusStart, transitionFocus } from "@/src/doma
 import type { FocusRecord, MetricObservation, Queue, Role } from "@/src/domain/types";
 import { browserFocusStore, browserLearnerId } from "@/src/client/focus-store";
 import { DesignRenderer } from "@/src/components/designs/DesignRenderer";
-import { DEFAULT_DESIGN, pageQuery, parseDesignVariant, updateDesignUrl, type DesignVariant } from "@/src/presentation/design";
+import { DEFAULT_DESIGN, pageQuery, type DesignVariant } from "@/src/presentation/design";
 import type { DataMode, DesignChrome, DesignPageModel, ProgressScreenModel, SourceState as ScreenSourceState } from "@/src/components/designs/types";
 
 type View = "overview" | "review" | "progress";
@@ -33,14 +33,7 @@ function scopeQuery(queue: Queue, role: Role, championId: string, mode: DataMode
 export function CoachApp({ initialView = "overview", matchId, studyId, initialDesign = DEFAULT_DESIGN, initialQueue = "solo", initialRole = "mid", initialMode = "demo", initialRiotId = "Mira#DEMO", initialServer = "TR1", initialChampion = "", initialLanding = false }: { initialView?: View; matchId?: string; studyId?: string; initialDesign?: DesignVariant; initialQueue?: Queue; initialRole?: Role; initialMode?: DataMode; initialRiotId?: string; initialServer?: string; initialChampion?: string; initialLanding?: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const designValues = searchParams.getAll("design");
-  const designFromUrl = designValues.length === 0
-    ? initialDesign
-    : parseDesignVariant(designValues.length === 1 ? designValues[0] : designValues);
-  const [designState, setDesignState] = useState({ urlValue: designFromUrl, selected: designFromUrl });
-  if (designState.urlValue !== designFromUrl) setDesignState({ urlValue: designFromUrl, selected: designFromUrl });
-  const design = designState.urlValue === designFromUrl ? designState.selected : designFromUrl;
+  const design = initialDesign;
   const [queue, setQueue] = useState<Queue>(initialQueue);
   const [role, setRole] = useState<Role>(initialRole);
   const [championId, setChampionId] = useState(initialChampion);
@@ -162,12 +155,6 @@ export function CoachApp({ initialView = "overview", matchId, studyId, initialDe
     replaceScopeUrl(queue, role, normalizedChampion);
   };
 
-  const changeDesign = (nextDesign: DesignVariant) => {
-    if (nextDesign === design) return;
-    setDesignState({ urlValue: designFromUrl, selected: nextDesign });
-    router.replace(updateDesignUrl(window.location.href, nextDesign), { scroll: false });
-  };
-
   const retryAnalysis = () => {
     setError(undefined);
     setStatus("loading");
@@ -195,7 +182,6 @@ export function CoachApp({ initialView = "overview", matchId, studyId, initialDe
   const chrome: DesignChrome = {
     activePage: !hasSearched ? "landing" as const : view,
     design,
-    onDesignChange: changeDesign,
     player: { label: displayedPlayer, server: displayedServer, routingLabel: displayedRouting },
     scope: { queue, role, championId, onQueueChange: changeQueue, onRoleChange: changeRole, onChampionChange: changeChampion },
     mode: lookup.mode,

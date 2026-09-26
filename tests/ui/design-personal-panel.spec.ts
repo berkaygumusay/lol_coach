@@ -69,13 +69,10 @@ test("personal panel fits 390px across destinations and expanded detail", async 
   }
 });
 
-test("personal panel keeps native keyboard controls and visible focus", async ({ page }) => {
+test("personal panel is the only design and has no design switcher", async ({ page }) => {
   await page.goto("/?design=revolut");
-  const selected = page.getByRole("radio", { name: "Kişisel Panel" });
-  await expect(selected).toBeChecked();
-  await selected.focus();
-  await expect(selected).toBeFocused();
-  expect(await selected.evaluate((element) => getComputedStyle(element).outlineStyle)).not.toBe("none");
+  await expect(page.locator('[data-design="revolut"]')).toBeVisible();
+  await expect(page.getByRole("radio")).toHaveCount(0);
   await page.getByRole("textbox", { name: "Riot ID" }).fill("Mira#TR1");
   await page.getByRole("button", { name: "Demo veriyi aç" }).focus();
   await page.keyboard.press("Enter");

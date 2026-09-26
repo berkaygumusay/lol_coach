@@ -9,7 +9,6 @@ export type SourceState = "loading" | "ready" | "partial" | "stale" | "unresolve
 export type DesignChrome = {
   activePage: "landing" | "overview" | "review" | "progress";
   design: DesignVariant;
-  onDesignChange: (design: DesignVariant) => void;
   player: { label: string; server: string; routingLabel: string };
   scope: {
     queue: Queue;

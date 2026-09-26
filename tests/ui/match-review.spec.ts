@@ -48,16 +48,3 @@ test("match review exposes champion attribution in death details", async ({ page
   await expect(page.getByText("Katil şampiyon", { exact: true })).toBeVisible();
   await expect(page.getByText("Kurban şampiyon", { exact: true })).toBeVisible();
 });
-
-test("switching design keeps the selected timeline detail open", async ({ page }) => {
-  await page.goto("/match-review/solo-mid-01?queue=solo&role=mid");
-  const note = page.getByRole("button", { name: /Zaman notu/ }).first();
-  await note.click();
-  await expect(page.getByText("Olay ayrıntısı")).toBeVisible();
-
-  await page.getByRole("radio", { name: "Çalışma Alanı" }).check();
-
-  await expect(page).toHaveURL(/design=linear/);
-  await expect(note).toHaveAttribute("aria-expanded", "true");
-  await expect(page.getByText("Olay ayrıntısı")).toBeVisible();
-});
