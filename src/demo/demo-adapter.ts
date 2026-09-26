@@ -8,6 +8,20 @@ export function demoSnapshot(request: AnalysisRequest): AnalysisSnapshot {
     asOfMs: Date.UTC(2026, 1, 1, 12, 0, 0),
     scope: { playerId: DEMO_PLAYER.playerId, routingContext: DEMO_PLAYER.routingContext, queue: request.queue, role: request.role, championId: request.championId },
     player: DEMO_PLAYER,
+    profile: {
+      iconId: 588,
+      level: 312,
+      ranks: { state: "observed", data: [
+        { queueType: "RANKED_SOLO_5x5", tier: "DIAMOND", rank: "II", leaguePoints: 42, wins: 83, losses: 71 },
+        { queueType: "RANKED_FLEX_SR", tier: "EMERALD", rank: "I", leaguePoints: 18, wins: 34, losses: 29 },
+      ] },
+      masteries: { state: "observed", data: [
+        { championId: "Ahri", level: 7, points: 128400 },
+        { championId: "Ashe", level: 6, points: 76400 },
+        { championId: "Garen", level: 5, points: 52200 },
+      ] },
+      challenges: { state: "observed", data: { level: "Gümüş", points: 438 } },
+    },
     matches: demoMatchesForScope(request.queue, request.role),
     completeness: "complete",
     versions: { normalizer: "normalizer-v1", metrics: "metrics-v1", rules: "rules-demo-v1", content: "content-v1" },
@@ -24,12 +38,17 @@ export const demoAdapter: SourceAdapter = {
     const match = snapshot.matches.find((item) => item.matchId === matchId);
     if (!match) return { status: "unavailable", reason: "Match not found.", provenance: snapshot.provenance };
     const participants = match.participants ?? [match.participant];
-    const teams = [...new Set(participants.map((participant) => participant.teamId))].map((teamId) => ({
+    const teams = [...new Set(participants.map((participant) => participant.teamId))].map((teamId, index) => ({
       teamId,
       win: teamId === match.participant.teamId ? match.result === "win" : match.result !== "win",
-      bans: [],
-      objectives: {},
-      bansAvailability: "unavailable" as const,
+      bans: [{ championId: String(1 + index), pickTurn: index + 1 }],
+      objectives: {
+        baron: { state: "observed" as const, data: index },
+        champion: { state: "observed" as const, data: 18 + index },
+        dragon: { state: "observed" as const, data: 2 + index },
+        tower: { state: "observed" as const, data: 5 + index },
+      },
+      bansAvailability: "observed" as const,
     }));
     return {
       status: "ok",

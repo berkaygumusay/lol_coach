@@ -14,8 +14,8 @@ test("match review exposes supported event filters", async ({ page }) => {
   await expect(page.getByRole("img", { name: "Erken oyun görseli" })).toBeVisible();
   const teams = page.getByRole("region", { name: "Takım karşılaştırması" });
   await expect(teams.getByRole("heading", { name: "Takımlar" })).toBeVisible();
-  await expect(teams.getByText("Senin takımın", { exact: true })).toBeVisible();
-  await expect(teams.getByText("Rakip takım", { exact: true })).toBeVisible();
+  await expect(teams.getByText("Senin takımın", { exact: true }).first()).toBeVisible();
+  await expect(teams.getByText("Rakip takım", { exact: true }).first()).toBeVisible();
   await expect(teams.getByRole("img", { name: /şampiyon görseli/ })).toHaveCount(10);
   await expect(page.locator('img[alt="Ejderha görseli"]').first()).toHaveAttribute("src", /raw\.communitydragon\.org/);
   await expect(page.locator("svg.event-glyph")).toHaveCount(0);
@@ -30,7 +30,7 @@ test("match review exposes supported event filters", async ({ page }) => {
   await page.getByRole("button", { name: "Ölümler" }).click();
   await expect(page.getByText("Ölümler")).toBeVisible();
   await page.getByRole("button", { name: "Hedefler" }).click();
-  await expect(page.getByText("Hedefler")).toBeVisible();
+  await expect(page.getByRole("group", { name: "Olay filtreleri" }).getByRole("button", { name: /Hedefler/ })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: /Kule · Orta koridor · Dış kule/ }).click();
   await expect(page.getByText("Koridor", { exact: true })).toBeVisible();
   await expect(page.getByText("Orta koridor", { exact: true })).toBeVisible();
@@ -38,6 +38,66 @@ test("match review exposes supported event filters", async ({ page }) => {
   await expect(page.getByText("Dış kule", { exact: true })).toBeVisible();
   await expect(page.getByRole("img", { name: "LoL haritası" })).toBeVisible();
   await expect(page.getByRole("img", { name: "Seçili olay konumu" })).toHaveAttribute("style", /left: 33\.333%/);
+});
+
+test("match report layers the full scoreboard, objectives, timeline and replay action", async ({ page }) => {
+  await page.route("**/api/demo/match/**", async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.match.version = "16.18.1";
+    body.replay = { state: "observed", data: { url: "https://replay.riotgames.com/TR1_DEMO.rofl" } };
+    await route.fulfill({ response, json: body });
+  });
+  await page.goto("/match-review/solo-mid-01?queue=solo&role=mid&design=revolut");
+
+  await expect(page.getByRole("heading", { level: 1, name: /.+ · (Galibiyet|Mağlubiyet)/ })).toBeVisible();
+  await expect(page.getByText("Harita: Sihirdar Vadisi")).toBeVisible();
+  await expect(page.getByText("Yama: 16.18.1")).toBeVisible();
+  const teams = page.getByRole("region", { name: "Takım karşılaştırması" });
+  await expect(teams.getByRole("img", { name: /şampiyon görseli/ })).toHaveCount(10);
+  const scoreboard = page.getByText("Detaylı skor tablosunu aç");
+  await scoreboard.click();
+  await expect(teams.getByRole("table", { name: "Detaylı skor tablosu" })).toBeVisible();
+  await expect(teams.getByText("Altın kazanımı").first()).toBeVisible();
+  await expect(teams.getByRole("img", { name: /Eşya görseli/ }).first()).toHaveAttribute("src", /ddragon\.leagueoflegends\.com/);
+  await expect(teams.getByRole("img", { name: /Büyü görseli/ }).first()).toBeVisible();
+  await expect(teams.getByRole("img", { name: /Büyü görseli/ }).first()).toHaveAttribute("src", /ddragon\.leagueoflegends\.com/);
+  await expect(teams.getByRole("img", { name: /Rün görseli/ }).first()).toHaveAttribute("src", /ddragon\.leagueoflegends\.com%2Fcdn%2Fimg%2Fperk-images/);
+  await expect(teams.getByText("Hedefler ve yasaklamalar").first()).toBeVisible();
+  await expect(teams.getByText("Galibiyet", { exact: true }).first()).toBeVisible();
+
+  const filters = page.getByRole("group", { name: "Olay filtreleri" });
+  await expect(filters.getByRole("button", { name: /Tüm notlar/ })).toHaveAttribute("aria-pressed", "true");
+  await filters.getByRole("button", { name: /Ölümler/ }).click();
+  await expect(filters.getByRole("button", { name: /Ölümler/ })).toHaveAttribute("aria-pressed", "true");
+  await filters.getByRole("button", { name: /Hedefler/ }).click();
+  await expect(filters.getByRole("button", { name: /Hedefler/ })).toHaveAttribute("aria-pressed", "true");
+  await filters.getByRole("button", { name: /Tüm notlar/ }).click();
+  const event = page.getByRole("button", { name: /Zaman notu/ }).first();
+  await event.focus();
+  await page.keyboard.press("Enter");
+  await expect(event).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByRole("img", { name: "LoL haritası" })).toBeVisible();
+  await expect(page.getByText("Olay ayrıntısı").first()).toBeVisible();
+  await page.screenshot({ path: "/tmp/lol-coach-task2-match-report.png", fullPage: true });
+
+  const replay = page.getByRole("link", { name: "Replay dosyasını indir" });
+  await expect(replay).toHaveAttribute("href", "https://replay.riotgames.com/TR1_DEMO.rofl");
+  await expect(replay).toHaveAttribute("download");
+});
+
+test("match report labels missing fields unavailable and shows replay unavailable state", async ({ page }) => {
+  await page.route("**/api/demo/match/**", async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.match.participant.stats = {};
+    body.replay = { state: "unavailable", reason: "Riot replay is unavailable for this match." };
+    await route.fulfill({ response, json: body });
+  });
+  await page.goto("/match-review/solo-mid-01?queue=solo&role=mid&design=revolut");
+  await expect(page.getByText("K / Ö / A: Kullanılamıyor")).toBeVisible();
+  await expect(page.getByText("Replay bu maç için kullanılamıyor.")).toBeVisible();
+  await expect(page.getByRole("link", { name: /Replay dosyasını indir/ })).toHaveCount(0);
 });
 
 test("match review exposes champion attribution in death details", async ({ page }) => {

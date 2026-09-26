@@ -20,7 +20,7 @@ export function MatchList({ matches, queue, role, mode = "demo", riotId, server,
       <div className="match-list">
         {matches.length === 0 ? <p role="status" className="empty-copy">{title === "Son maçlar" ? "Bu kapsamda uygun maç bulunamadı. Kuyruk, rol veya şampiyon seçimini değiştirebilirsiniz." : "Bu listede gösterilecek maç yok."}</p> : matches.map((match) => (
             <Link className="match-card" aria-label={`Maçı incele: ${match.championId}`} key={match.matchId} href={`/match-review/${encodeURIComponent(match.matchId)}?${pageQuery(reviewParams.toString(), design)}`}>
-            <ChampionPortrait championId={match.championId} />
+            <ChampionPortrait championId={match.championId} version={match.version} />
             <span className="match-card-main"><span className={`result-label result-${match.result}`}>{match.result === "win" ? "Galibiyet" : "Mağlubiyet"}</span><strong>{match.championId}</strong><small>{new Date(match.gameStartMs).toLocaleDateString("tr-TR", { month: "short", day: "numeric" })} · {Math.floor(match.durationSec / 60)} dk</small></span>
             <span className="match-card-meta"><span className="match-action">İncele <span aria-hidden="true">→</span></span></span>
           </Link>

@@ -75,6 +75,7 @@ export type MatchSummary = {
   matchId: string;
   championId: string;
   result: MatchRecord["result"];
+  version: string;
   gameStartMs: number;
   durationSec: number;
   timelineCompleteness: Completeness;
@@ -85,6 +86,7 @@ function matchSummary(match: MatchRecord): MatchSummary {
     matchId: match.matchId,
     championId: match.championId,
     result: match.result,
+    version: match.version,
     gameStartMs: match.gameStartMs,
     durationSec: Math.round((match.gameEndMs - match.gameStartMs) / 1000),
     timelineCompleteness: match.timelineCompleteness,

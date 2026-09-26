@@ -1,5 +1,5 @@
-import { ChampionPortrait } from "@/src/components/GameArt";
-import type { MatchRecord, ParticipantRecord, Role } from "@/src/domain/types";
+import { ChampionPortrait, ItemIcon, PrimaryRuneIcon, SummonerSpellIcon } from "@/src/components/GameArt";
+import type { MatchRecord, ParticipantRecord, Role, TeamRecord } from "@/src/domain/types";
 
 const ROLE_LABELS: Record<Role, string> = { top: "Üst", jungle: "Orman", mid: "Orta", bot: "Alt", support: "Destek" };
 
@@ -21,10 +21,12 @@ function teamTotals(players: ParticipantRecord[]) {
 }
 
 function stat(value?: number) {
-  return value === undefined ? "—" : value;
+  return value === undefined ? "Kullanılamıyor" : value;
 }
 
-function TeamCard({ players, ownTeam, result, currentParticipantId }: { players: ParticipantRecord[]; ownTeam: boolean; result: MatchRecord["result"]; currentParticipantId: string }) {
+const OBJECTIVES: Record<string, string> = { baron: "Baron Nashor", champion: "Şampiyon elemeleri", dragon: "Ejderha", horde: "Void grubu", inhibitor: "İnhibitör", riftHerald: "Vadinin Alameti", tower: "Kule" };
+
+function TeamCard({ players, ownTeam, result, currentParticipantId, team, version }: { players: ParticipantRecord[]; ownTeam: boolean; result: MatchRecord["result"]; currentParticipantId: string; team?: TeamRecord; version: string }) {
   const totals = teamTotals(players);
   return (
     <article className={`team-panel ${ownTeam ? "team-panel-own" : "team-panel-opponent"}`}>
@@ -38,17 +40,44 @@ function TeamCard({ players, ownTeam, result, currentParticipantId }: { players:
       <ul className="team-player-list">
         {players.map((player) => (
           <li className={`team-player-row ${ownTeam && player.participantId === currentParticipantId ? "team-player-current" : ""}`} key={player.participantId}>
-            <ChampionPortrait championId={player.championId} size={38} />
+            <ChampionPortrait championId={player.championId} size={38} version={version} />
             <div className="team-player-copy"><strong>{playerName(player)}</strong><small>{roleLabel(player.role)} · {player.championId}</small></div>
-            <span className="team-player-kda">{stat(player.stats.kills)} / {stat(player.stats.deaths)} / {stat(player.stats.assists)}</span>
+            <span className="team-player-kda">{[player.stats.kills, player.stats.deaths, player.stats.assists].every((value) => value !== undefined) ? `${player.stats.kills} / ${player.stats.deaths} / ${player.stats.assists}` : "K / Ö / A kullanılamıyor"}</span>
           </li>
         ))}
       </ul>
+      <div className="team-objectives"><h4>Hedefler ve yasaklamalar</h4><dl>
+        {Object.entries(OBJECTIVES).map(([key, label]) => {
+          const value = team?.objectives[key as keyof TeamRecord["objectives"]];
+          return <div key={key}><dt>{label}</dt><dd>{value?.state === "observed" ? value.data : "Kullanılamıyor"}</dd></div>;
+        })}
+      </dl><p><strong>Yasaklamalar:</strong> {team?.bansAvailability === "observed" ? team.bans.length ? team.bans.map((ban) => `Şampiyon ID ${ban.championId}`).join(", ") : "Kayıt yok" : "Kullanılamıyor"}</p></div>
     </article>
   );
 }
 
-export function TeamComparison({ match }: { match: MatchRecord }) {
+function detailedValue(value?: number) {
+  return value === undefined ? "Kullanılamıyor" : value.toLocaleString("tr-TR");
+}
+
+function DetailedScoreboard({ players, match, version }: { players: ParticipantRecord[]; match: MatchRecord; version: string }) {
+  return <details className="scoreboard-disclosure"><summary>Detaylı skor tablosunu aç</summary><div className="scoreboard-scroll"><table aria-label="Detaylı skor tablosu">
+    <thead><tr>{["Takım", "Oyuncu", "Rol", "K", "Ö", "A", "Koridor CS", "Orman CS", "Toplam CS", "Altın kazanımı", "Mevcut altın", "Şampiyon hasarı", "Takım hasarı", "Görüş", "Eşyalar", "Büyüler", "Rün"].map((heading) => <th key={heading} scope="col">{heading}</th>)}</tr></thead>
+    <tbody>{players.map((player) => <tr key={player.participantId}>
+      <td data-label="Takım">{player.teamId === match.participant.teamId ? "Senin takımın" : "Rakip takım"}</td>
+      <th scope="row" data-label="Oyuncu">{playerName(player)}<small>{player.championId}</small></th>
+      <td data-label="Rol">{roleLabel(player.role)}</td>
+      <td data-label="K">{detailedValue(player.stats.kills)}</td><td data-label="Ö">{detailedValue(player.stats.deaths)}</td><td data-label="A">{detailedValue(player.stats.assists)}</td>
+      <td data-label="Koridor CS">{detailedValue(player.stats.laneCsAtEnd)}</td><td data-label="Orman CS">{detailedValue(player.stats.jungleCsAtEnd)}</td><td data-label="Toplam CS">{detailedValue(player.stats.csAtEnd)}</td>
+      <td data-label="Altın kazanımı">{detailedValue(player.stats.earnedGoldAtEnd)}</td><td data-label="Mevcut altın">{detailedValue(player.stats.currentGold)}</td><td data-label="Şampiyon hasarı">{detailedValue(player.stats.damageToChampions)}</td><td data-label="Takım hasarı">{detailedValue(player.stats.teamDamageToChampions)}</td><td data-label="Görüş">{detailedValue(player.stats.visionScore)}</td>
+      <td data-label="Eşyalar"><span className="game-asset-row">{player.items?.length ? player.items.map((item, index) => <ItemIcon key={`${item}-${index}`} itemId={item} version={version} />) : "Kullanılamıyor"}</span></td>
+      <td data-label="Büyüler"><span className="game-asset-row">{player.summonerSpells?.length ? player.summonerSpells.map((spell, index) => <SummonerSpellIcon key={`${spell}-${index}`} spellId={spell} version={version} />) : "Kullanılamıyor"}</span></td>
+      <td data-label="Rün">{player.primaryRune ? <PrimaryRuneIcon runeId={player.primaryRune.runeId} /> : "Kullanılamıyor"}</td>
+    </tr>)}</tbody>
+  </table></div></details>;
+}
+
+export function TeamComparison({ match, teams }: { match: MatchRecord; teams: TeamRecord[] }) {
   const players = match.participants ?? [match.participant];
   const teamIds = Array.from(new Set(players.map((player) => player.teamId)));
   const orderedTeamIds = [match.participant.teamId, ...teamIds.filter((teamId) => teamId !== match.participant.teamId)];
@@ -63,8 +92,11 @@ export function TeamComparison({ match }: { match: MatchRecord }) {
         <div className="team-comparison-grid">
           {orderedTeamIds.slice(0, 2).map((teamId) => {
             const ownTeam = teamId === match.participant.teamId;
-            return <TeamCard key={teamId} players={players.filter((player) => player.teamId === teamId)} ownTeam={ownTeam} result={ownTeam ? match.result : match.result === "win" ? "loss" : "win"} currentParticipantId={match.participant.participantId} />;
+            const team = teams.find((record) => record.teamId === teamId);
+            const result = team?.win === undefined ? ownTeam ? match.result : match.result === "win" ? "loss" : "win" : team.win ? "win" : "loss";
+            return <TeamCard key={teamId} players={players.filter((player) => player.teamId === teamId)} ownTeam={ownTeam} result={result} currentParticipantId={match.participant.participantId} team={team} version={match.version} />;
           })}
+          <DetailedScoreboard players={players} match={match} version={match.version} />
         </div>
       )}
     </section>

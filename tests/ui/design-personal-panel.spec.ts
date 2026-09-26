@@ -37,8 +37,8 @@ test("personal panel presents both teams and controlled event details", async ({
   await expect(page.getByRole("heading", { level: 1, name: /Galibiyet|Mağlubiyet/ })).toBeVisible();
   await expect(page.locator(".match-summary-strip")).toBeVisible();
   const teams = page.getByRole("region", { name: "Takım karşılaştırması" });
-  await expect(teams.getByText("Senin takımın", { exact: true })).toBeVisible();
-  await expect(teams.getByText("Rakip takım", { exact: true })).toBeVisible();
+  await expect(teams.getByText("Senin takımın", { exact: true }).first()).toBeVisible();
+  await expect(teams.getByText("Rakip takım", { exact: true }).first()).toBeVisible();
   await expect(teams.getByRole("img", { name: /şampiyon görseli/ })).toHaveCount(10);
   const event = page.getByRole("button", { name: /Zaman notu/ }).first();
   await event.click();
@@ -46,6 +46,21 @@ test("personal panel presents both teams and controlled event details", async ({
   await expect(page.locator(".event-detail")).toBeVisible();
   await expect(page.getByText(/Olay ayrıntısı/)).toBeVisible();
   await expect(page.getByRole("img", { name: "LoL haritası" })).toBeVisible();
+});
+
+test("game art keeps champion names readable when Data Dragon images fail", async ({ page }) => {
+  await page.route("**/_next/image**", (route) => route.fulfill({ status: 404, body: "missing asset" }));
+  await page.route("**/api/demo/match/**", async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.match.version = "16.18.1";
+    await route.fulfill({ response, json: body });
+  });
+  await page.goto("/match-review/solo-mid-01?queue=solo&role=mid&design=revolut");
+  const firstChampion = page.locator(".team-player-row .champion-portrait").first();
+
+  await expect(firstChampion).toContainText("Garen");
+  await expect(firstChampion).toHaveAttribute("aria-label", "Garen şampiyon görseli");
 });
 
 test("personal panel fits 390px across destinations and expanded detail", async ({ page }) => {
@@ -62,6 +77,10 @@ test("personal panel fits 390px across destinations and expanded detail", async 
     } else if (path.includes("match-review")) {
       await page.getByRole("button", { name: /Zaman notu/ }).first().click();
       await expect(page.getByText(/Olay ayrıntısı/)).toBeVisible();
+      await page.getByText("Detaylı skor tablosunu aç").click();
+      await expect(page.getByRole("table", { name: "Detaylı skor tablosu" })).toBeVisible();
+      await page.locator(".scoreboard-disclosure").scrollIntoViewIfNeeded();
+      await page.screenshot({ path: "/tmp/lol-coach-task2-mobile.png" });
     } else if (path === "/progress") {
       await expect(page.getByRole("heading", { name: "Odak takibi" })).toBeVisible();
     }

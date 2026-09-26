@@ -5,8 +5,12 @@ import { useState } from "react";
 import { objectiveLabel } from "@/src/domain/events";
 import type { TimelineEvent } from "@/src/domain/types";
 
-const DATA_DRAGON_VERSION = "16.18.1";
 const COMMUNITY_DRAGON_ASSET_BASE = "https://raw.communitydragon.org/latest/game/assets/ux/minimap/icons";
+
+export function dataDragonVersion(gameVersion?: string) {
+  const patch = gameVersion?.match(/^(\d+\.\d+)/)?.[1];
+  return patch ? `${patch}.1` : undefined;
+}
 
 function assetId(championId: string) {
   const clean = championId.trim();
@@ -14,16 +18,58 @@ function assetId(championId: string) {
   return clean.replace(/[^a-zA-Z0-9]/g, "");
 }
 
-export function ChampionPortrait({ championId, size = 56 }: { championId: string; size?: number }) {
+export function ChampionPortrait({ championId, size = 56, version }: { championId: string; size?: number; version?: string }) {
   const [failed, setFailed] = useState(false);
   const label = championId.trim() || "?";
-  const src = `https://ddragon.leagueoflegends.com/cdn/${DATA_DRAGON_VERSION}/img/champion/${assetId(label)}.png`;
+  const patch = dataDragonVersion(version);
+  const src = patch && `https://ddragon.leagueoflegends.com/cdn/${patch}/img/champion/${assetId(label)}.png`;
 
   return (
-    <span className="champion-portrait" style={{ width: size, height: size }}>
-      {failed ? <span aria-hidden="true">{label.slice(0, 2).toUpperCase()}</span> : <Image src={src} alt={`${label} şampiyon görseli`} width={size} height={size} onError={() => setFailed(true)} />}
+    <span className="champion-portrait" aria-label={`${label} şampiyon görseli`} role="img" style={{ width: size, height: size }}>
+      {failed || !src ? <span>{label}</span> : <Image src={src} alt="" width={size} height={size} onError={() => setFailed(true)} />}
     </span>
   );
+}
+
+function DragonAsset({ src, alt, fallback, size = 32, className }: { src?: string; alt: string; fallback: string; size?: number; className?: string }) {
+  const [failed, setFailed] = useState(false);
+  return <span className={`game-asset ${className ?? ""}`} {...(!src || failed ? { role: "img", "aria-label": alt } : {})} title={alt} style={{ width: size, height: size }}>
+    {!src || failed ? <span>{fallback}</span> : <Image src={src} alt={alt} width={size} height={size} onError={() => setFailed(true)} />}
+  </span>;
+}
+
+export function ProfileIcon({ iconId, version, playerName }: { iconId?: number; version?: string; playerName: string }) {
+  const patch = dataDragonVersion(version);
+  return <DragonAsset className="profile-icon" src={iconId !== undefined && patch ? `https://ddragon.leagueoflegends.com/cdn/${patch}/img/profileicon/${iconId}.png` : undefined} alt={`${playerName} profil simgesi`} fallback={playerName.slice(0, 1).toUpperCase()} size={64} />;
+}
+
+export function ItemIcon({ itemId, version }: { itemId: number; version?: string }) {
+  const patch = dataDragonVersion(version);
+  return <DragonAsset src={patch ? `https://ddragon.leagueoflegends.com/cdn/${patch}/img/item/${itemId}.png` : undefined} alt={`Eşya görseli ${itemId}`} fallback={String(itemId)} />;
+}
+
+const SPELL_ASSETS: Record<number, string> = {
+  1: "SummonerBoost", 3: "SummonerExhaust", 4: "SummonerFlash", 6: "SummonerHaste", 7: "SummonerHeal",
+  11: "SummonerSmite", 12: "SummonerTeleport", 13: "SummonerMana", 14: "SummonerDot", 21: "SummonerBarrier",
+};
+
+export function SummonerSpellIcon({ spellId, version }: { spellId: number; version?: string }) {
+  const patch = dataDragonVersion(version);
+  const asset = SPELL_ASSETS[spellId];
+  return <DragonAsset src={patch && asset ? `https://ddragon.leagueoflegends.com/cdn/${patch}/img/spell/${asset}.png` : undefined} alt={`Büyü görseli ${spellId}`} fallback={String(spellId)} />;
+}
+
+const RUNE_ASSETS: Record<number, string> = {
+  8005: "Precision/PressTheAttack/PressTheAttack", 8008: "Precision/LethalTempo/LethalTempoTemp", 8010: "Precision/Conqueror/Conqueror", 8021: "Precision/FleetFootwork/FleetFootwork",
+  8112: "Domination/Electrocute/Electrocute", 8128: "Domination/DarkHarvest/DarkHarvest", 9923: "Domination/HailOfBlades/HailOfBlades",
+  8214: "Sorcery/SummonAery/SummonAery", 8229: "Sorcery/ArcaneComet/ArcaneComet", 8230: "Sorcery/PhaseRush/StormraidersSurgeRuneIcon2", 8992: "Sorcery/DeathfireTouch/DEATHFIRE_TOUCH_KEYSTONE",
+  8351: "Inspiration/GlacialAugment/GlacialAugment", 8360: "Inspiration/UnsealedSpellbook/UnsealedSpellbook", 8369: "Inspiration/FirstStrike/FirstStrike",
+  8437: "Resolve/GraspOfTheUndying/GraspOfTheUndying", 8439: "Resolve/VeteranAftershock/VeteranAftershock", 8465: "Resolve/Guardian/Guardian",
+};
+
+export function PrimaryRuneIcon({ runeId }: { runeId: number }) {
+  const asset = RUNE_ASSETS[runeId];
+  return <DragonAsset src={asset ? `https://ddragon.leagueoflegends.com/cdn/img/perk-images/Styles/${asset}.png` : undefined} alt={`Rün görseli ${runeId}`} fallback={String(runeId)} />;
 }
 
 type SummaryIconKind = "result" | "duration" | "score" | "early";
@@ -61,10 +107,11 @@ function objectiveAsset(objectiveType?: string) {
 }
 
 export function EventIcon({ event }: { event: TimelineEvent }) {
+  const [failed, setFailed] = useState(false);
   const objectiveType = event.objectiveType?.toLowerCase();
   const label = event.type === "player-death" ? "Ölüm görseli" : `${objectiveLabel(event.objectiveType)} görseli`;
   const src = `${COMMUNITY_DRAGON_ASSET_BASE}/${objectiveAsset(objectiveType)}`;
   return (
-    <Image className="event-glyph" src={src} alt={label} width={32} height={32} unoptimized />
+    failed ? <span className="event-glyph-fallback" role="img" aria-label={label}>{objectiveLabel(event.objectiveType)}</span> : <Image className="event-glyph" src={src} alt={label} width={32} height={32} unoptimized onError={() => setFailed(true)} />
   );
 }

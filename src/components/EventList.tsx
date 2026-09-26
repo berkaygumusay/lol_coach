@@ -45,27 +45,28 @@ function eventCopy(event: TimelineEvent, playerTeamId?: string) {
   return { title: "Desteklenen olay", detail: "Maç zaman çizelgesinde kaydedildi." };
 }
 
-function ChampionPair({ event, playerChampionId }: { event: TimelineEvent; playerChampionId?: string }) {
+function ChampionPair({ event, playerChampionId, version }: { event: TimelineEvent; playerChampionId?: string; version?: string }) {
   return (
     <div className="event-visual event-death-visual" aria-label="Katil ve kurban şampiyonları">
-      {event.killerChampionId ? <ChampionPortrait championId={event.killerChampionId} size={40} /> : <span className="event-unknown">?</span>}
+      {event.killerChampionId ? <ChampionPortrait championId={event.killerChampionId} size={40} version={version} /> : <span className="event-unknown">?</span>}
       <span className="event-arrow" aria-hidden="true">→</span>
-      {event.victimChampionId ?? playerChampionId ? <ChampionPortrait championId={event.victimChampionId ?? playerChampionId ?? ""} size={40} /> : <span className="event-unknown">?</span>}
+      {event.victimChampionId ?? playerChampionId ? <ChampionPortrait championId={event.victimChampionId ?? playerChampionId ?? ""} size={40} version={version} /> : <span className="event-unknown">?</span>}
     </div>
   );
 }
 
-function AssistingChampions({ championIds }: { championIds: string[] }) {
+function AssistingChampions({ championIds, version }: { championIds: string[]; version?: string }) {
   if (championIds.length === 0) return null;
   return (
     <div className="event-assist-visual" aria-label="Destekleyen şampiyonlar">
       <span className="event-assist-label">Destek</span>
-      {championIds.map((championId) => <ChampionPortrait key={championId} championId={championId} size={32} />)}
+      {championIds.map((championId) => <ChampionPortrait key={championId} championId={championId} size={32} version={version} />)}
     </div>
   );
 }
 
 function EventMap({ event }: { event: TimelineEvent }) {
+  const [mapFailed, setMapFailed] = useState(false);
   const marker = event.position ? mapPositionPercent(event.position) : undefined;
   return (
     <figure className="event-map">
@@ -74,7 +75,7 @@ function EventMap({ event }: { event: TimelineEvent }) {
         <small>{positionLabel(event) ?? "Konum verisi yok"}</small>
       </figcaption>
       <div className="event-map-stage">
-        <Image className="event-map-image" src={SUMMONERS_RIFT_MAP_SRC} alt="LoL haritası" width={512} height={512} unoptimized />
+        {mapFailed ? <span className="event-map-fallback" role="img" aria-label="LoL haritası">Sihirdar Vadisi haritası</span> : <Image className="event-map-image" src={SUMMONERS_RIFT_MAP_SRC} alt="LoL haritası" width={512} height={512} unoptimized onError={() => setMapFailed(true)} />}
         {marker ? (
           <span
             className="event-map-marker"
@@ -89,7 +90,7 @@ function EventMap({ event }: { event: TimelineEvent }) {
   );
 }
 
-function EventDetail({ event, copy, playerTeamId, playerChampionId }: { event: TimelineEvent; copy: ReturnType<typeof eventCopy>; playerTeamId?: string; playerChampionId?: string }) {
+function EventDetail({ event, copy, playerTeamId, playerChampionId, version }: { event: TimelineEvent; copy: ReturnType<typeof eventCopy>; playerTeamId?: string; playerChampionId?: string; version?: string }) {
   const objective = objectiveLabel(event.objectiveType);
   const lane = laneLabel(event.laneType);
   const tower = towerTypeLabel(event.towerType);
@@ -102,13 +103,13 @@ function EventDetail({ event, copy, playerTeamId, playerChampionId }: { event: T
           <div className="event-detail-visual">
             {event.type === "player-death" ? (
               <>
-                <ChampionPair event={event} playerChampionId={playerChampionId} />
-                <AssistingChampions championIds={event.assistingChampionIds ?? []} />
+                <ChampionPair event={event} playerChampionId={playerChampionId} version={version} />
+                <AssistingChampions championIds={event.assistingChampionIds ?? []} version={version} />
               </>
             ) : (
               <>
                 <span className="event-icon"><EventIcon event={event} /></span>
-                {event.killerChampionId && <ChampionPortrait championId={event.killerChampionId} size={44} />}
+                {event.killerChampionId && <ChampionPortrait championId={event.killerChampionId} size={44} version={version} />}
               </>
             )}
           </div>
@@ -146,7 +147,7 @@ function EventDetail({ event, copy, playerTeamId, playerChampionId }: { event: T
   );
 }
 
-export function EventList({ events, completeness, playerTeamId, playerChampionId, selectedEventId, onSelectedEventChange }: { events: TimelineEvent[]; completeness: string; playerTeamId?: string; playerChampionId?: string; selectedEventId?: string; onSelectedEventChange?: (eventId?: string) => void }) {
+export function EventList({ events, completeness, playerTeamId, playerChampionId, version, selectedEventId, onSelectedEventChange }: { events: TimelineEvent[]; completeness: string; playerTeamId?: string; playerChampionId?: string; version?: string; selectedEventId?: string; onSelectedEventChange?: (eventId?: string) => void }) {
   const [filter, setFilter] = useState<EventFilter>("all");
   const [internalSelectedEventId, setInternalSelectedEventId] = useState<string>();
   const selectedEvent = onSelectedEventChange ? selectedEventId : internalSelectedEventId;
@@ -160,10 +161,10 @@ export function EventList({ events, completeness, playerTeamId, playerChampionId
         <span className="state-label">{completeness === "complete" ? "Tam desteklenen kapsam" : "Kısmi kapsam"}</span>
       </div>
       <p className="timeline-intro">Bir zaman notunu seçerek o dakikadaki önemli olayı ve ilgili oyun görsellerini aç.</p>
-      <div className="filter-row" aria-label="Olay filtreleri">
-        <button type="button" className={filter === "all" ? "filter-active" : ""} onClick={() => setFilter("all")}>Tüm notlar</button>
-        <button type="button" className={filter === "deaths" ? "filter-active" : ""} onClick={() => setFilter("deaths")}>Ölümler</button>
-        <button type="button" className={filter === "objectives" ? "filter-active" : ""} onClick={() => setFilter("objectives")}>Hedefler</button>
+      <div className="filter-row" role="group" aria-label="Olay filtreleri">
+        <button type="button" aria-pressed={filter === "all"} className={filter === "all" ? "filter-active" : ""} onClick={() => setFilter("all")}>Tüm notlar ({filterEvents(events, "all").length})</button>
+        <button type="button" aria-pressed={filter === "deaths"} className={filter === "deaths" ? "filter-active" : ""} onClick={() => setFilter("deaths")}>Ölümler ({filterEvents(events, "deaths").length})</button>
+        <button type="button" aria-pressed={filter === "objectives"} className={filter === "objectives" ? "filter-active" : ""} onClick={() => setFilter("objectives")}>Hedefler ({filterEvents(events, "objectives").length})</button>
       </div>
       {completeness !== "complete" && <p className="limitation">Bu maçın olay ayrıntıları eksik. Listede görünmemesi bir olayın yaşanmadığını kanıtlamaz.</p>}
       <ul className="event-list">
@@ -181,11 +182,11 @@ export function EventList({ events, completeness, playerTeamId, playerChampionId
                 onClick={() => selectEvent(selected ? undefined : event.eventId)}
               >
                 <time dateTime={`PT${Math.round(event.timestampSec)}S`}>{timeLabel(event.timestampSec)}</time>
-                {event.type === "player-death" ? <ChampionPair event={event} playerChampionId={playerChampionId} /> : <span className="event-icon"><EventIcon event={event} /></span>}
+                {event.type === "player-death" ? <ChampionPair event={event} playerChampionId={playerChampionId} version={version} /> : <span className="event-icon"><EventIcon event={event} /></span>}
                 <span className="event-copy"><strong>{copy.title}</strong><small>{copy.detail}</small></span>
                 <span className="event-open-label">{selected ? "Kapat" : "Aç"}</span>
               </button>
-              {selected && <EventDetail event={event} copy={copy} playerTeamId={playerTeamId} playerChampionId={playerChampionId} />}
+              {selected && <EventDetail event={event} copy={copy} playerTeamId={playerTeamId} playerChampionId={playerChampionId} version={version} />}
             </li>
           );
         })}

@@ -75,6 +75,9 @@ function participantFor(index: number, role: Role, overrides: Partial<Participan
       experienceAtEnd: 10_000 + index * 110,
       levelAtEnd: 8 + (index % 7),
     },
+    items: [1056, 2003, 3089],
+    summonerSpells: [4, 14],
+    primaryRune: { styleId: 8000, runeId: 8010 },
     ...overrides,
   };
 }
@@ -138,6 +141,7 @@ export function makeMatch(
     status: overrides.status ?? "completed",
     result: overrides.result ?? (index % 2 === 0 ? "win" : "loss"),
     championId: overrides.championId ?? participant.championId,
+    mapId: overrides.mapId ?? 11,
     participant,
     participants: overrides.participants ?? teamParticipantsFor(index, participant),
     frames: overrides.frames ?? [

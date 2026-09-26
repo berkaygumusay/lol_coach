@@ -34,6 +34,28 @@ test("demo player can inspect scoped overview evidence", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Kanıtı göster" }).first()).toBeFocused();
 });
 
+test("overview keeps Riot profile context compact and shows asset-backed rank and mastery", async ({ page }) => {
+  await page.route("**/api/demo/analysis**", async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.eligibleMatches = body.eligibleMatches.map((match: { version: string }) => ({ ...match, version: "16.18.1" }));
+    body.recentMatches = body.recentMatches.map((match: { version: string }) => ({ ...match, version: "16.18.1" }));
+    await route.fulfill({ response, json: body });
+  });
+  await page.goto("/overview?queue=solo&role=mid&design=revolut");
+  const profile = page.getByRole("region", { name: "Oyuncu profili" });
+
+  await expect(profile).toBeVisible();
+  await expect(profile.locator(".profile-icon img")).toHaveAttribute("src", /ddragon\.leagueoflegends\.com/);
+  await expect(profile).toContainText("Seviye 312");
+  await expect(profile).toContainText("Solo/Duo");
+  await expect(profile).toContainText("Elmas II");
+  await expect(profile).toContainText("En iyi ustalıklar");
+  await expect(profile.getByRole("img", { name: /Ahri şampiyon görseli/ })).toBeVisible();
+  await expect(profile).not.toContainText(/\b0 puan\b/);
+  await page.screenshot({ path: "/tmp/lol-coach-task2-overview.png", fullPage: true });
+});
+
 test("match review uses readable objective labels", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Demo veriyi aç" }).click();
