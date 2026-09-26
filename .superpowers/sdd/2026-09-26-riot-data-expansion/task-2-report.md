@@ -58,3 +58,23 @@ The screenshots are local verification artifacts in `/tmp`, not repository asset
 - Profile, rank, mastery, challenges, replay, and match-detail availability still depends on Riot’s optional upstream responses. The UI preserves unavailable states; demo profile values are synthetic and shown under the existing demo source label.
 - Future or unknown primary-rune IDs use the numeric text fallback until their Data Dragon icon mapping is added. External asset failures use the readable fallbacks covered by browser tests.
 - Screenshots and test runs use a mocked `16.18.1` match version for stable asset assertions; live images follow the version on each returned match.
+
+## Fix round 1 — 2026-09-27
+
+- Mobile scoreboard values now have explicit label and value elements, a visible 10px column gap, and retain the table’s scoped column headers. The 390px browser assertion checks the nodes, computed layout and header semantics.
+- Observed numeric bans resolve through the versioned Turkish Data Dragon champion index and use existing `ChampionPortrait` art. While names load the numeric ID remains visible; failed lookups show `Bilinmeyen şampiyon (ID …)`. No dependency was added.
+- K/D/A completeness is computed once and reused by the score and its unavailable label.
+- The missing-data browser case opens the detailed scoreboard and verifies absent lane CS and champion damage remain “Kullanılamıyor.”
+
+### Fix-round RED/GREEN evidence
+
+- RED: against `089d49d`, the new mobile assertion found no explicit label element and the ban assertion found no champion name; entries still rendered as numeric IDs. The detailed missing-data assertions passed after scoping each check to one row, confirming existing unavailable values were correct and only coverage was missing.
+- GREEN: focused `npx playwright test tests/ui/match-review.spec.ts tests/ui/design-personal-panel.spec.ts --workers=1` — 9 passed.
+- Full serial browser suite: `npx playwright test --workers=1` — 15 passed.
+- `npm run test:unit` — 15 files, 78 tests passed; `npm run typecheck`, `npm run lint`, and `npm run build` — passed.
+- `git diff --check` — passed.
+- Refreshed 390px scoreboard screenshot: [/tmp/lol-coach-task2-mobile.png](/tmp/lol-coach-task2-mobile.png).
+
+### Fix-round concern
+
+- Ban names depend on the match-version Data Dragon champion index being reachable. If it is missing or omits an ID, the UI keeps the numeric ID in an explicit unknown-champion fallback.
