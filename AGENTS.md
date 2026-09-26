@@ -26,13 +26,13 @@ npm run build
 npx playwright test
 ```
 
-The current workspace has no Git metadata, so changes are not committed or pushed by this task.
+The primary checkout may not have Git metadata; use an assigned feature worktree for version-control tasks. Commit locally when the task requests it, and push only when explicitly requested.
 
 ## Demo and safety boundaries
 
 - Open `/` for the deterministic synthetic profile. Change queue and role with the native controls; the scope is preserved in Overview, Match Review, and Progress links.
 - “Reset local focus history” clears only browser-local focus records. Feedback is also browser-local and is acknowledged as “Saved locally for review.”
-- `RIOT_API_KEY` is read only by the server-side live adapter. Until source mappings and validation gates are closed, `/api/live/analysis` returns an unavailable state and never substitutes demo data.
+- `RIOT_API_KEY` is read only by the server-side live adapter. Until source mappings and validation gates are closed, live routes return sanitized unavailable states and never substitute demo data, including when a source call throws.
 - Runtime analysis uses deterministic calculations and prepared English content. There is no runtime AI, peer benchmark, hidden MMR, grade, live coaching, replay, video, or build feature.
 
 See `docs/implementation/STATUS.md` for the latest verification record and open external gates.

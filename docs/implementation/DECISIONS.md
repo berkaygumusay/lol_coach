@@ -12,13 +12,14 @@
 - Source state is shown in the shell and affected views use explicit loading, partial, stale, unresolved, and unavailable language instead of stronger conclusions.
 - Synthetic demo rules are marked demo-only and use explicit synthetic provenance. They do not approve live recommendations.
 - The live adapter resolves Riot ID through Account-V1, validates the platform through Summoner-V4, loads ranked history through Match-V5 `/ids`, and normalizes timeline frames/events. TR1 uses `tr1` platform routing and `europe` regional routing; live personalized rules remain disabled until the remaining real-source validation is complete.
+- Live analysis and match-review routes convert unexpected source exceptions to a generic HTTP 503 response; they do not echo exception text that could contain credentials or source payloads. Route tests cover these failures and normalized detail serialization.
 - Match-V5 discovery requests up to 100 queue-filtered IDs and inspects source matches until the current and previous role-scoped windows can be filled; this prevents the first 20 queue matches from being mistaken for the last 10 role matches.
 - Live snapshots use a 60-second process-local cache and per-host rate-limit cooldown. This is sufficient for the local build; a shared cache is a production scaling dependency.
-- The workspace is not a Git repository; no branch, commit, push, or worktree claim is made.
+- The assigned feature worktree is Git-enabled; task commits are local. No push or merge is implied.
 
 ## Open validation dependencies
 
-- TR1 real-key Riot access and the basic field mapping are verified; role/remake semantics, frame/event completeness, supported history, and source coverage remain V01–V07 gates. Deterministic adapter fixtures cover the current mapping contract.
+- On 2026-09-27, a live Ranked Flex/mid TR1 overview smoke returned HTTP 200 with 10 current and 11 eligible matches; ranks (2) and masteries (5) were observed, while challenges were unavailable. The focused detail request returned HTTP 503 due to Riot rate limiting, so participant/timeline/replay families were not verified by this smoke. This does not close V01–V07; deterministic adapter fixtures cover the current mapping contract.
 - Metric thresholds, recurrence, compatibility groups, and editorial approval remain unvalidated. Live personalized rules stay suppressed.
 - Public persistence, accessibility review, Riot access/policy review, and production release evidence remain open.
-- Playwright browser automation is pending because the installed test package has no local Chromium executable; manual localhost checks and HTTP smoke checks passed.
+- Serial Playwright browser automation is available and passed 15 Chromium tests on 2026-09-27; formal accessibility review remains open.

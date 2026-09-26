@@ -26,11 +26,11 @@ Status values: `planned`, `implemented`, `automated`, `manual-pending`, `externa
 | AT01–AT63 | automated | Domain/API suites plus manual Overview, Match Review, Progress, and scope journeys | `tests/domain`, `tests/api`, `tests/ui` |
 | AT64–AT71 | manual-pending | Keyboard, content, and release/accessibility review is not a substitute for external approval | `docs/implementation/STATUS.md` |
 | AT72 | automated | Local focus store tests and manual local-only disclosure/reset journey | `src/client/focus-store.ts`, `tests/domain/focus-store.test.ts` |
-| AT73–AT76 | implemented | Feedback/safety boundaries and excluded-feature scan; browser automation pending | `app/api/feedback/route.ts`, `tests/api/feedback.test.ts`, `tests/ui/safety.spec.ts` |
+| AT73–AT76 | automated | Responsive browser coverage, feedback route tests, no-runtime-AI and excluded-feature UI checks; formal accessibility review remains open | `tests/ui/design-personal-panel.spec.ts`, `tests/api/feedback.test.ts`, `tests/ui/safety.spec.ts` |
 | G01–G10 | external-pending | Release-gate record | `docs/implementation/STATUS.md` |
 | V01–V10 | external-pending | Source/content/operational validation record | `docs/implementation/DECISIONS.md` |
 | DF01–DF08 | suppressed | Deferred by product specification | `docs/LoL_V1_Complete_Planning_Report.md` |
 
 ## Current checkpoint
 
-The local deterministic demo and server-side Riot ingestion path are implemented and verified through unit/API/build/manual HTTP and browser checks. Basic TR1 real-key source access is verified; editorial approval, public persistence, formal accessibility review, and release gates remain deliberately open.
+The deterministic demo and server-side Riot ingestion path are verified by the unit/API/build and serial browser suites. The 2026-09-27 live smoke verified a Ranked Flex/mid overview and optional rank/mastery families; its focused match-detail request was rate-limited. Editorial approval, public persistence, formal accessibility review, Riot policy/production access, and release gates remain open.

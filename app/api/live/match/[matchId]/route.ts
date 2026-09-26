@@ -14,9 +14,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ matc
     const parsedRiotId = parseRiotId(search.get("riotId")?.trim() ?? "");
     const server = search.get("server")?.trim().toUpperCase() ?? "";
     if (!parsedRiotId || !server) return NextResponse.json({ error: "Geçerli bir Riot ID ve sunucu gereklidir." }, { status: 400 });
-    const result = await riotAdapter.getSnapshot({ playerId: "unresolved", routingContext: "unknown", queue, role, championId, ...parsedRiotId, server });
+    const result = await riotAdapter.getSnapshot({ playerId: "unresolved", routingContext: "unknown", queue, role, championId, ...parsedRiotId, server }).catch(() => null);
+    if (!result) return NextResponse.json({ error: "Canlı kaynak şu anda kullanılamıyor." }, { status: 503 });
     if (result.status !== "ok") return NextResponse.json(result, { status: 503 });
-    const detail = await riotAdapter.getMatchDetail({ playerId: "unresolved", routingContext: "unknown", queue, role, championId, ...parsedRiotId, server }, matchId);
+    const detail = await riotAdapter.getMatchDetail({ playerId: "unresolved", routingContext: "unknown", queue, role, championId, ...parsedRiotId, server }, matchId).catch(() => null);
+    if (!detail) return NextResponse.json({ error: "Canlı kaynak şu anda kullanılamıyor." }, { status: 503 });
     if (detail.status !== "ok") return NextResponse.json(detail, { status: 503 });
     try {
       return NextResponse.json(serializeViewModel(buildMatchReview(result.snapshot, matchId, { mode: "live", anchorMaxAgeSec: 30 }, detail.detail)));

@@ -14,7 +14,8 @@ export async function GET(request: Request) {
     const parsedRiotId = parseRiotId(riotId);
     const server = params.get("server")?.trim().toUpperCase() ?? "";
     if (!parsedRiotId || !server) return NextResponse.json({ error: "Geçerli bir Riot ID ve sunucu gereklidir." }, { status: 400 });
-    const result = await riotAdapter.getSnapshot({ playerId: "unresolved", routingContext: "unknown", queue, role, championId, ...parsedRiotId, server });
+    const result = await riotAdapter.getSnapshot({ playerId: "unresolved", routingContext: "unknown", queue, role, championId, ...parsedRiotId, server }).catch(() => null);
+    if (!result) return NextResponse.json({ error: "Canlı kaynak şu anda kullanılamıyor." }, { status: 503 });
     if (result.status !== "ok") return NextResponse.json(result, { status: 503 });
     return NextResponse.json(serializeViewModel(buildAnalysis(result.snapshot, { mode: "live", anchorMaxAgeSec: 30 })));
   } catch (error) {

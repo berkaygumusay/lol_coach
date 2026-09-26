@@ -1,7 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { GET as getDemoAnalysis } from "@/app/api/demo/analysis/route";
 import { GET as getDemoMatch } from "@/app/api/demo/match/[matchId]/route";
 import { GET as getLiveAnalysis } from "@/app/api/live/analysis/route";
+import { GET as getLiveMatch } from "@/app/api/live/match/[matchId]/route";
+import { demoAdapter, demoSnapshot } from "@/src/demo/demo-adapter";
+import { riotAdapter } from "@/src/server/adapters/riot";
 
 describe("typed server routes", () => {
   it("returns deterministic demo analysis without secrets", async () => {
@@ -47,17 +50,130 @@ describe("typed server routes", () => {
     const body = await response.json();
 
     expect(body.eligibleMatches[0]).not.toHaveProperty("participants");
+    expect(body.eligibleMatches[0].frames.every((frame: { participantId: string }) => frame.participantId === body.eligibleMatches[0].participant.participantId)).toBe(true);
     expect(body.eligibleMatches[0].events.every((event: { type: string }) => event.type === "player-death")).toBe(true);
+
+    const matchId = body.eligibleMatches[0].matchId;
+    const detailResponse = await getDemoMatch(new Request(`http://localhost/api/demo/match/${matchId}`), { params: Promise.resolve({ matchId }) });
+    const detail = await detailResponse.json();
+    expect(detail.match.participants).toHaveLength(10);
+    expect(detail.teams).toHaveLength(2);
+    expect(detail.events.length).toBeGreaterThan(body.eligibleMatches[0].events.length);
+  });
+
+  it("serializes normalized live match detail without credentials or raw Riot payloads", async () => {
+    const request = { playerId: "unresolved", routingContext: "unknown", queue: "flex" as const, role: "mid" as const, gameName: "TestPlayer", tagLine: "TR1", server: "TR1" };
+    const snapshot = demoSnapshot(request);
+    snapshot.provenance = { ...snapshot.provenance, mode: "live", source: "riot-api", snapshotId: "route-test" };
+    Object.assign(snapshot, { rawRiotPayload: "raw-payload-sentinel", credential: "credential-sentinel" });
+    const matchId = snapshot.matches[0].matchId;
+    const detailResult = await demoAdapter.getMatchDetail(request, matchId);
+    expect(detailResult.status).toBe("ok");
+    if (detailResult.status !== "ok") return;
+    Object.assign(detailResult.detail, { rawRiotPayload: "raw-payload-sentinel", credential: "credential-sentinel" });
+
+    const snapshotSpy = vi.spyOn(riotAdapter, "getSnapshot").mockResolvedValue({ status: "ok", snapshot });
+    const detailSpy = vi.spyOn(riotAdapter, "getMatchDetail").mockResolvedValue(detailResult);
+    try {
+      const response = await getLiveMatch(
+        new Request(`http://localhost/api/live/match/${matchId}?queue=flex&role=mid&riotId=TestPlayer%23TR1&server=TR1`),
+        { params: Promise.resolve({ matchId }) },
+      );
+      const body = await response.json();
+      const serialized = JSON.stringify(body);
+
+      expect(response.status).toBe(200);
+      expect(body.provenance.mode).toBe("live");
+      expect(body.match.participants).toHaveLength(10);
+      expect(body.teams).toHaveLength(2);
+      expect(serialized).not.toContain("RIOT_API_KEY");
+      expect(serialized).not.toContain("raw-payload-sentinel");
+      expect(serialized).not.toContain("credential-sentinel");
+    } finally {
+      snapshotSpy.mockRestore();
+      detailSpy.mockRestore();
+    }
+  });
+
+  it("returns a sanitized unavailable response when the live adapter throws", async () => {
+    const adapterSpy = vi.spyOn(riotAdapter, "getSnapshot").mockRejectedValue(new Error("credential-sentinel raw-payload-sentinel"));
+    try {
+      const response = await getLiveAnalysis(new Request("http://localhost/api/live/analysis?queue=flex&role=mid&riotId=TestPlayer%23TR1&server=TR1"));
+      const serialized = await response.text();
+
+      expect(response.status).toBe(503);
+      expect(serialized).not.toContain("credential-sentinel");
+      expect(serialized).not.toContain("raw-payload-sentinel");
+      expect(serialized).toContain("Canlı kaynak şu anda kullanılamıyor.");
+    } finally {
+      adapterSpy.mockRestore();
+    }
+  });
+
+  it("sanitizes live match detail adapter failures", async () => {
+    const request = { playerId: "unresolved", routingContext: "unknown", queue: "flex" as const, role: "mid" as const, gameName: "TestPlayer", tagLine: "TR1", server: "TR1" };
+    const snapshotSpy = vi.spyOn(riotAdapter, "getSnapshot").mockResolvedValue({ status: "ok", snapshot: demoSnapshot(request) });
+    const detailSpy = vi.spyOn(riotAdapter, "getMatchDetail").mockRejectedValue(new Error("credential-sentinel raw-payload-sentinel"));
+    try {
+      const response = await getLiveMatch(
+        new Request("http://localhost/api/live/match/flex-mid-1?queue=flex&role=mid&riotId=TestPlayer%23TR1&server=TR1"),
+        { params: Promise.resolve({ matchId: "flex-mid-1" }) },
+      );
+      const serialized = await response.text();
+
+      expect(response.status).toBe(503);
+      expect(serialized).not.toContain("credential-sentinel");
+      expect(serialized).not.toContain("raw-payload-sentinel");
+      expect(serialized).toContain("Canlı kaynak şu anda kullanılamıyor.");
+    } finally {
+      snapshotSpy.mockRestore();
+      detailSpy.mockRestore();
+    }
+  });
+
+  it("sanitizes live match snapshot adapter failures", async () => {
+    const snapshotSpy = vi.spyOn(riotAdapter, "getSnapshot").mockRejectedValue(new Error("credential-sentinel raw-payload-sentinel"));
+    const detailSpy = vi.spyOn(riotAdapter, "getMatchDetail").mockRejectedValue(new Error("must not be called"));
+    try {
+      const response = await getLiveMatch(
+        new Request("http://localhost/api/live/match/flex-mid-1?queue=flex&role=mid&riotId=TestPlayer%23TR1&server=TR1"),
+        { params: Promise.resolve({ matchId: "flex-mid-1" }) },
+      );
+      const serialized = await response.text();
+
+      expect(response.status).toBe(503);
+      expect(serialized).not.toContain("credential-sentinel");
+      expect(serialized).not.toContain("raw-payload-sentinel");
+      expect(detailSpy).not.toHaveBeenCalled();
+    } finally {
+      snapshotSpy.mockRestore();
+      detailSpy.mockRestore();
+    }
   });
 
   it("does not replace an unavailable live source with demo data", async () => {
     const previousKey = process.env.RIOT_API_KEY;
     delete process.env.RIOT_API_KEY;
-    const response = await getLiveAnalysis(new Request("http://localhost/api/live/analysis?queue=solo&role=mid&riotId=Mira%23DEMO&server=TR1"));
-    if (previousKey) process.env.RIOT_API_KEY = previousKey;
+    try {
+      const response = await getLiveAnalysis(new Request("http://localhost/api/live/analysis?queue=solo&role=mid&riotId=Mira%23DEMO&server=TR1"));
+      const body = await response.json();
+      expect(response.status).toBe(503);
+      expect(body.provenance.mode).toBe("live");
+      expect(body.status).toBe("unavailable");
+      expect(JSON.stringify(body)).not.toContain("synthetic-demo");
 
-    expect(response.status).toBe(503);
-    expect((await response.json()).provenance.mode).toBe("live");
+      const detailResponse = await getLiveMatch(
+        new Request("http://localhost/api/live/match/TR1_123?queue=solo&role=mid&riotId=Mira%23DEMO&server=TR1"),
+        { params: Promise.resolve({ matchId: "TR1_123" }) },
+      );
+      const detailBody = await detailResponse.json();
+      expect(detailResponse.status).toBe(503);
+      expect(detailBody.status).toBe("unavailable");
+      expect(JSON.stringify(detailBody)).not.toContain("synthetic-demo");
+    } finally {
+      if (previousKey === undefined) delete process.env.RIOT_API_KEY;
+      else process.env.RIOT_API_KEY = previousKey;
+    }
   });
 
   it("rejects a malformed Riot ID before contacting the live source", async () => {
