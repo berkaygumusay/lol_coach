@@ -1,7 +1,7 @@
 # Task 2 — Professional match report
 
-Branch: `feat/riot-data-expansion`  
-Base: `3fb1553`  
+Branch: `feat/riot-data-expansion`
+Base: `3fb1553`
 Implementation commit: `75865d71bd7fb494cb26f80f83d249b9ad4d2a20`.
 
 ## Result
