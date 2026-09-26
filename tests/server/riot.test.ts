@@ -255,7 +255,7 @@ describe("Riot source adapter", () => {
     expect(result.snapshot.matches[0].participant.stats).not.toHaveProperty("csAtEnd");
   });
 
-  it("keeps valid match discovery when optional profile endpoints fail", async () => {
+  it("keeps valid match discovery and marks an empty challenge summary unavailable", async () => {
     process.env.RIOT_API_KEY = "test-key";
     const fetcher: typeof fetch = async (input) => {
       const url = String(input);
@@ -263,7 +263,7 @@ describe("Riot source adapter", () => {
       if (url.endsWith("/lol/summoner/v4/summoners/by-puuid/puuid-1")) return response({ puuid: "puuid-1" });
       if (url.endsWith("/lol/league/v4/entries/by-puuid/puuid-1")) return response({}, 404);
       if (url.endsWith("/lol/champion-mastery/v4/champion-masteries/by-puuid/puuid-1/top?count=5")) return response({}, 503);
-      if (url.endsWith("/lol/challenges/v1/players/puuid-1/summary")) return response({}, 404);
+      if (url.endsWith("/lol/challenges/v1/players/puuid-1/summary")) return response({});
       if (url.endsWith("/ids?start=0&count=100&queue=420")) return response([]);
       throw new Error(`Unexpected URL: ${url}`);
     };
@@ -276,6 +276,40 @@ describe("Riot source adapter", () => {
     expect(result.snapshot.profile?.masteries.state).toBe("unavailable");
     expect(result.snapshot.profile?.challenges.state).toBe("unavailable");
     expect(result.snapshot.matches).toEqual([]);
+  });
+
+  it.each([
+    ["malformed", "not a URL"],
+    ["non-HTTPS", "http://replay.riotgames.com/BAD_REPLAY.rofl"],
+  ])("rejects %s replay URLs", async (caseName, replayUrl) => {
+    process.env.RIOT_API_KEY = "test-key";
+    const suffix = caseName.replace(/[^a-z]/gi, "").toLowerCase();
+    const matchId = `INVALID_${suffix}`;
+    const puuid = `puuid-${suffix}`;
+    const gameName = `Mira${suffix}`;
+    const fetcher: typeof fetch = async (input) => {
+      const url = String(input);
+      if (url.includes("/riot/account/v1/accounts/by-riot-id/")) return response({ puuid, gameName, tagLine: "TR1" });
+      if (url.endsWith(`/lol/summoner/v4/summoners/by-puuid/${puuid}`)) return response({ puuid });
+      if (url.endsWith(`/lol/league/v4/entries/by-puuid/${puuid}`)) return response([]);
+      if (url.endsWith(`/lol/champion-mastery/v4/champion-masteries/by-puuid/${puuid}/top?count=5`)) return response([]);
+      if (url.endsWith(`/lol/challenges/v1/players/${puuid}/summary`)) return response({});
+      if (url.endsWith(`/lol/match/v5/matches/by-puuid/${puuid}/ids?start=0&count=100&queue=420`)) return response([]);
+      if (url.endsWith(`/lol/match/v5/matches/by-puuid/${puuid}/replays`)) return response({ total: 1, matches: [{ matchId, url: replayUrl }] });
+      if (url.endsWith(`/lol/match/v5/matches/${matchId}/timeline`)) return response({ info: { frames: [] } });
+      if (url.endsWith(`/lol/match/v5/matches/${matchId}`)) return response({ info: {
+        gameStartTimestamp: 1_700_000_000_000, gameDuration: 1800, queueId: 420, gameVersion: "16.1.1",
+        participants: [{ puuid, participantId: 1, teamId: 100, championName: "Ahri", teamPosition: "MIDDLE", win: true }],
+      } });
+      throw new Error(`Unexpected URL: ${url}`);
+    };
+
+    const result = await createRiotAdapter(fetcher).getMatchDetail(request({ gameName, tagLine: "TR1" }), matchId);
+
+    expect(result.status).toBe("ok");
+    if (result.status !== "ok") return;
+    expect(result.detail.replay).toMatchObject({ state: "unavailable" });
+    expect(result.detail.replay).not.toHaveProperty("data");
   });
 
   it("normalizes selected match detail, supported events, team sides, and replay availability", async () => {

@@ -56,7 +56,7 @@ export function earlyFarmObservation(match: MatchRecord, options: { maxAgeSec?: 
   if (frame.state !== "observed" || !frame.value) {
     return observation<number>(match, "M01.lane-farm", frame.state, undefined, { reason: frame.reason });
   }
-  const value = match.participant.role === "jungle" ? frame.value.values.jungleCs : frame.value.values.cs;
+  const value = match.participant.role === "jungle" ? frame.value.values.jungleCs : frame.value.values.laneCs;
   if (value === undefined) return observation<number>(match, "M01.lane-farm", "source-unavailable", undefined, { reason: "farm-field-unavailable", sampleTimeSec: frame.sampleTimeSec });
   return observation(match, "M01.lane-farm", "observed", value, { unit: "CS", sampleTimeSec: frame.sampleTimeSec });
 }

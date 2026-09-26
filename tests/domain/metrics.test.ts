@@ -39,6 +39,18 @@ describe("deterministic metric calculations", () => {
     expect(missing.value).toBeUndefined();
   });
 
+  it("uses lane CS alone for non-jungle early farm when both CS components are present", () => {
+    const match = {
+      ...FX01.matches[0],
+      participant: { ...FX01.matches[0].participant, role: "mid" as const },
+      frames: FX01.matches[0].frames.map((frame) => frame.timestampSec === 600
+        ? { ...frame, values: { ...frame.values, cs: 35, laneCs: 22, jungleCs: 13 } }
+        : frame),
+    };
+
+    expect(earlyFarmObservation(match, { maxAgeSec: 30 })).toMatchObject({ state: "observed", value: 22 });
+  });
+
   it("classifies only deaths strictly before 600 seconds", () => {
     const result = earlyDeathObservation(FX07.matches[0]);
 

@@ -394,10 +394,11 @@ function profileData(
   }) : undefined;
   const challenge = challenges.ok ? record(challenges.data) : undefined;
   const pointData = record(challenge?.totalPoints);
-  const challengeData = challenge ? {
+  const challengeSummary = challenge ? {
     ...(stringValue(challenge.overallChallengesLevel) ? { level: stringValue(challenge.overallChallengesLevel) } : {}),
     ...(numberValue(pointData?.current) !== undefined ? { points: numberValue(pointData?.current) } : {}),
   } : undefined;
+  const challengeData = challengeSummary && Object.keys(challengeSummary).length > 0 ? challengeSummary : undefined;
   return {
     iconId: numberValue(summoner.profileIconId),
     level: numberValue(summoner.summonerLevel),
