@@ -1,4 +1,4 @@
-import type { AnalysisSnapshot, Queue, Role } from "@/src/domain/types";
+import type { AnalysisSnapshot, MatchDetailResult, Queue, Role } from "@/src/domain/types";
 
 export type AnalysisRequest = {
   playerId: string;
@@ -17,4 +17,5 @@ export type SourceResult =
 
 export type SourceAdapter = {
   getSnapshot(request: AnalysisRequest): Promise<SourceResult>;
+  getMatchDetail(request: AnalysisRequest, matchId: string): Promise<MatchDetailResult>;
 };

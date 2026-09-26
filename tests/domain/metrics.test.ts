@@ -70,10 +70,10 @@ describe("deterministic metric calculations", () => {
     expect(percentagePointChange(0.3, 0.6)).toBe(30);
   });
 
-  it("uses earned gold semantics rather than unspent gold", () => {
+  it("uses timeline total gold rather than unspent gold", () => {
     const observation = earlyGoldObservation(makeMatch(1), { maxAgeSec: 30 });
 
-    expect(observation.metricId).toBe("M02.earned-gold");
+    expect(observation.metricId).toBe("M02.total-gold");
     expect(observation.value).toBe(3_225);
   });
 });

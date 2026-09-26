@@ -34,8 +34,20 @@ describe("typed server routes", () => {
     const missing = await getDemoMatch(new Request("http://localhost/api/demo/match/nope"), { params: Promise.resolve({ matchId: "missing" }) });
 
     expect(found.status).toBe(200);
-    expect((await found.json()).provenance.mode).toBe("demo");
+    const detail = await found.json();
+    expect(detail.provenance.mode).toBe("demo");
+    expect(detail.match.participants).toHaveLength(10);
+    expect(detail.teams).toHaveLength(2);
+    expect(detail.replay.state).toBe("unavailable");
     expect(missing.status).toBe(404);
+  });
+
+  it("keeps overview history compact while reviews load rich detail", async () => {
+    const response = await getDemoAnalysis(new Request("http://localhost/api/demo/analysis?queue=solo&role=mid"));
+    const body = await response.json();
+
+    expect(body.eligibleMatches[0]).not.toHaveProperty("participants");
+    expect(body.eligibleMatches[0].events.every((event: { type: string }) => event.type === "player-death")).toBe(true);
   });
 
   it("does not replace an unavailable live source with demo data", async () => {

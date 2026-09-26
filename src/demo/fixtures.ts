@@ -144,7 +144,7 @@ export function makeMatch(
       {
         timestampSec: 540,
         participantId: participant.participantId,
-        values: { cs: 40 + index, laneCs: 35 + index, jungleCs: 18 + index, earnedGold: 2_900 + index * 25, experience: 4_000 + index * 40, level: 5 },
+        values: { cs: 53 + index, laneCs: 35 + index, jungleCs: 18 + index, totalGold: 2_900 + index * 25, experience: 4_000 + index * 40, level: 5 },
         complete: true,
         eventCoverage: "complete",
         version: "patch-demo-1",
@@ -152,7 +152,7 @@ export function makeMatch(
       {
         timestampSec: 600,
         participantId: participant.participantId,
-        values: { cs: 42 + index, laneCs: 37 + index, jungleCs: 20 + index, earnedGold: 3_200 + index * 25, experience: 4_500 + index * 40, level: 6 },
+        values: { cs: 57 + index, laneCs: 37 + index, jungleCs: 20 + index, totalGold: 3_200 + index * 25, experience: 4_500 + index * 40, level: 6 },
         complete: true,
         eventCoverage: "complete",
         version: "patch-demo-1",
@@ -160,7 +160,7 @@ export function makeMatch(
       {
         timestampSec: 660,
         participantId: participant.participantId,
-        values: { cs: 45 + index, laneCs: 40 + index, jungleCs: 23 + index, earnedGold: 3_500 + index * 25, experience: 4_900 + index * 40, level: 6 },
+        values: { cs: 63 + index, laneCs: 40 + index, jungleCs: 23 + index, totalGold: 3_500 + index * 25, experience: 4_900 + index * 40, level: 6 },
         complete: true,
         eventCoverage: "complete",
         version: "patch-demo-1",

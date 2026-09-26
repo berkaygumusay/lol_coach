@@ -10,8 +10,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ matc
   const championId = new URL(request.url).searchParams.get("champion")?.trim() || undefined;
   const result = await demoAdapter.getSnapshot({ playerId: "demo-puuid-1", routingContext: "europe", queue: parsed.queue, role: parsed.role, championId });
   if (result.status !== "ok") return NextResponse.json(result, { status: 503 });
+  const detail = await demoAdapter.getMatchDetail({ playerId: "demo-puuid-1", routingContext: "europe", queue: parsed.queue, role: parsed.role, championId }, matchId);
+  if (detail.status !== "ok") return NextResponse.json({ error: "Maç bulunamadı" }, { status: 404 });
   try {
-    return NextResponse.json(serializeViewModel(buildMatchReview(result.snapshot, matchId, { mode: "demo", synthetic: true, anchorMaxAgeSec: 30 })));
+    return NextResponse.json(serializeViewModel(buildMatchReview(result.snapshot, matchId, { mode: "demo", synthetic: true, anchorMaxAgeSec: 30 }, detail.detail)));
   } catch {
     return NextResponse.json({ error: "Maç bulunamadı" }, { status: 404 });
   }

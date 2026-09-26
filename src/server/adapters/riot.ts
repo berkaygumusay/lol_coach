@@ -1,4 +1,4 @@
-import type { AnalysisSnapshot, MatchRecord, ParticipantRecord, Provenance, Queue, Role, TimelineEvent, TimelineFrame } from "@/src/domain/types";
+import type { AnalysisSnapshot, AvailableData, ChampionMastery, MatchDetail, MatchDetailResult, MatchRecord, ParticipantRecord, PlayerProfile, Provenance, Queue, RankEntry, Role, TeamRecord, TimelineEvent, TimelineFrame, TimelineValues } from "@/src/domain/types";
 import type { AnalysisRequest, SourceAdapter, SourceResult } from "@/src/server/adapters/source";
 
 type JsonRecord = Record<string, unknown>;
@@ -41,10 +41,6 @@ function stringValue(value: unknown): string | undefined {
 
 function numberValue(value: unknown): number | undefined {
   return typeof value === "number" && Number.isFinite(value) ? value : undefined;
-}
-
-function numberOrZero(value: unknown): number {
-  return numberValue(value) ?? 0;
 }
 
 function booleanValue(value: unknown): boolean | undefined {
@@ -124,35 +120,44 @@ function roleFromParticipant(participant: JsonRecord): { role: Role | null; role
   return role ? { role, roleState: "resolved" } : { role: null, roleState: "ambiguous" };
 }
 
-function teamChampionKills(info: JsonRecord, teamId: string): number {
+function teamChampionKills(info: JsonRecord, teamId: string): number | undefined {
   const team = arrayValue(info.teams).map(record).find((item) => item && String(item.teamId) === teamId);
   const objectives = record(team?.objectives);
-  return numberOrZero(record(objectives?.champion)?.kills);
+  return numberValue(record(objectives?.champion)?.kills);
 }
 
-function teamDamage(info: JsonRecord, teamId: string): number {
-  return arrayValue(info.participants)
+function teamDamage(info: JsonRecord, teamId: string): number | undefined {
+  const teamParticipants = arrayValue(info.participants)
     .map(record)
-    .filter((item): item is JsonRecord => Boolean(item && String(item.teamId) === teamId))
-    .reduce((sum, item) => sum + numberOrZero(item.totalDamageDealtToChampions), 0);
+    .filter((item): item is JsonRecord => Boolean(item && String(item.teamId) === teamId));
+  const damages = teamParticipants.map((item) => numberValue(item.totalDamageDealtToChampions));
+  return damages.length > 0 && damages.every((value): value is number => value !== undefined)
+    ? damages.reduce((sum, value) => sum + value, 0)
+    : undefined;
 }
 
 function participantStats(info: JsonRecord, participant: JsonRecord, teamId: string) {
-  return {
-    kills: numberOrZero(participant.kills),
-    deaths: numberOrZero(participant.deaths),
-    assists: numberOrZero(participant.assists),
+  const laneCsAtEnd = numberValue(participant.totalMinionsKilled);
+  const jungleCsAtEnd = numberValue(participant.neutralMinionsKilled);
+  const stats: ParticipantRecord["stats"] = {
+    kills: numberValue(participant.kills),
+    deaths: numberValue(participant.deaths),
+    assists: numberValue(participant.assists),
     teamKills: teamChampionKills(info, teamId),
-    damageToChampions: numberOrZero(participant.totalDamageDealtToChampions),
+    damageToChampions: numberValue(participant.totalDamageDealtToChampions),
     teamDamageToChampions: teamDamage(info, teamId),
-    visionScore: numberOrZero(participant.visionScore),
-    wardsPlaced: numberOrZero(participant.wardsPlaced),
-    wardsCleared: numberOrZero(participant.wardsKilled),
-    csAtEnd: numberOrZero(participant.totalMinionsKilled),
-    earnedGoldAtEnd: numberOrZero(participant.goldEarned),
-    experienceAtEnd: numberOrZero(participant.champExperience),
-    levelAtEnd: numberOrZero(participant.champLevel),
+    visionScore: numberValue(participant.visionScore),
+    wardsPlaced: numberValue(participant.wardsPlaced),
+    wardsCleared: numberValue(participant.wardsKilled),
+    laneCsAtEnd,
+    jungleCsAtEnd,
+    csAtEnd: laneCsAtEnd !== undefined && jungleCsAtEnd !== undefined ? laneCsAtEnd + jungleCsAtEnd : undefined,
+    earnedGoldAtEnd: numberValue(participant.goldEarned),
+    currentGold: numberValue(participant.currentGold),
+    experienceAtEnd: numberValue(participant.champExperience),
+    levelAtEnd: numberValue(participant.champLevel),
   };
+  return Object.fromEntries(Object.entries(stats).filter(([, value]) => value !== undefined)) as ParticipantRecord["stats"];
 }
 
 function normalizedParticipant(info: JsonRecord, participant: JsonRecord): ParticipantRecord | undefined {
@@ -161,6 +166,16 @@ function normalizedParticipant(info: JsonRecord, participant: JsonRecord): Parti
   const championId = stringValue(participant.championName) ?? String(participant.championId ?? "");
   if (!participantId || !teamId || !championId) return undefined;
   const role = roleFromParticipant(participant);
+  const itemValues = [0, 1, 2, 3, 4, 5, 6].map((slot) => numberValue(participant[`item${slot}`]));
+  const items = itemValues.filter((item): item is number => item !== undefined && item > 0);
+  const spell1 = numberValue(participant.summoner1Id);
+  const spell2 = numberValue(participant.summoner2Id);
+  const perks = record(participant.perks);
+  const styles = arrayValue(perks?.styles).map(record).filter((item): item is JsonRecord => Boolean(item));
+  const primaryStyle = styles[0];
+  const selections = arrayValue(primaryStyle?.selections).map(record).filter((item): item is JsonRecord => Boolean(item));
+  const styleId = numberValue(primaryStyle?.style);
+  const runeId = numberValue(selections[0]?.perk);
   return {
     participantId,
     teamId,
@@ -170,32 +185,34 @@ function normalizedParticipant(info: JsonRecord, participant: JsonRecord): Parti
     gameName: stringValue(participant.riotIdGameName) ?? stringValue(participant.summonerName),
     tagLine: stringValue(participant.riotIdTagline),
     stats: participantStats(info, participant, teamId),
+    ...(items.length ? { items } : {}),
+    ...(spell1 !== undefined && spell2 !== undefined ? { summonerSpells: [spell1, spell2] } : {}),
+    ...(styleId !== undefined && runeId !== undefined ? { primaryRune: { styleId, runeId } } : {}),
   };
 }
 
-function timelineFrame(rawFrame: JsonRecord, participantId: string, version: string): TimelineFrame | undefined {
+function timelineFrames(rawFrame: JsonRecord, version: string): TimelineFrame[] {
   const timestampMs = numberValue(rawFrame.timestamp);
   const participantFrames = record(rawFrame.participantFrames);
-  const rawParticipant = record(participantFrames?.[participantId]);
-  if (timestampMs === undefined || !rawParticipant) return undefined;
-  return {
-    timestampSec: timestampMs / 1000,
-    participantId,
-    values: {
-      cs: numberValue(rawParticipant.minionsKilled),
-      laneCs: numberValue(rawParticipant.minionsKilled),
-      jungleCs: numberOrZero(rawParticipant.jungleMinionsKilled),
-      earnedGold: numberValue(rawParticipant.totalGold),
+  if (timestampMs === undefined || !participantFrames) return [];
+  return Object.entries(participantFrames).flatMap(([participantId, value]) => {
+    const rawParticipant = record(value);
+    if (!rawParticipant) return [];
+    const laneCs = numberValue(rawParticipant.minionsKilled);
+    const jungleCs = numberValue(rawParticipant.jungleMinionsKilled);
+    const values: TimelineValues = {
+      cs: laneCs !== undefined && jungleCs !== undefined ? laneCs + jungleCs : undefined,
+      laneCs,
+      jungleCs,
+      totalGold: numberValue(rawParticipant.totalGold),
       experience: numberValue(rawParticipant.xp),
       level: numberValue(rawParticipant.level),
-    },
-    complete: true,
-    eventCoverage: "complete",
-    version,
-  };
+    };
+    return [{ timestampSec: timestampMs / 1000, participantId, values, complete: true, eventCoverage: "complete", version }];
+  });
 }
 
-function timelineEvents(matchId: string, rawFrames: JsonRecord[], participantId: string, participant: JsonRecord, participants: JsonRecord[]): TimelineEvent[] {
+function timelineEvents(matchId: string, rawFrames: JsonRecord[], participantId: string, participants: JsonRecord[], frames: TimelineFrame[]): TimelineEvent[] {
   const participantForId = (id: string | undefined) => participants.find((item) => String(item.participantId ?? "") === id);
   const championIdFor = (item: JsonRecord | undefined) => {
     const championId = item && (stringValue(item.championName) ?? String(item.championId ?? ""));
@@ -216,31 +233,61 @@ function timelineEvents(matchId: string, rawFrames: JsonRecord[], participantId:
     .map(participantForId)
     .map(championIdFor)
     .filter((championId): championId is string => Boolean(championId));
+  const knownTypes = new Set(["CHAMPION_KILL", "CHAMPION_SPECIAL_KILL", "ELITE_MONSTER_KILL", "BUILDING_KILL", "TURRET_PLATE_DESTROYED", "DRAGON_SOUL_GIVEN", "ITEM_PURCHASED", "ITEM_SOLD", "ITEM_DESTROYED", "ITEM_UNDO", "WARD_PLACED", "WARD_KILL", "LEVEL_UP", "SKILL_LEVEL_UP", "GAME_END"]);
   return rawFrames.flatMap((frame, frameIndex) => arrayValue(frame.events).map(record).flatMap((event, eventIndex): TimelineEvent[] => {
     if (!event) return [];
     const timestampMs = numberValue(event.timestamp);
     if (timestampMs === undefined) return [];
     const type = stringValue(event.type);
+    if (!type || !/^[A-Z0-9_]{1,64}$/.test(type)) return [];
     const sourceOrder = frameIndex * 1000 + eventIndex;
     const eventId = `${matchId}:${timestampMs}:${sourceOrder}`;
-    const victimId = String(event.victimId ?? "");
     const killerParticipantId = participantIdFor(event.killerId);
-    const eventDetails = {
-      killerParticipantId,
-      killerChampionId: championIdFor(participantForId(killerParticipantId)),
+    const actor = participantForId(killerParticipantId);
+    const actorTeamId = actor && actor.teamId !== undefined ? String(actor.teamId) : undefined;
+    const sourceTeamId = event.teamId === undefined ? undefined : String(event.teamId);
+    const building = type === "BUILDING_KILL" || type === "TURRET_PLATE_DESTROYED";
+    const objective = ["ELITE_MONSTER_KILL", "BUILDING_KILL", "TURRET_PLATE_DESTROYED", "DRAGON_SOUL_GIVEN"].includes(type);
+    // ponytail: scan the match timeline per event; index frames if this measured source-sized work becomes costly.
+    const contextFrame = [...frames].filter((candidate) => candidate.timestampSec <= timestampMs / 1000).sort((a, b) => b.timestampSec - a.timestampSec)[0];
+    const context = contextFrame ? {
+      timestampSec: contextFrame.timestampSec,
+      participants: frames.filter((candidate) => candidate.timestampSec === contextFrame.timestampSec).map((candidate) => ({ participantId: candidate.participantId, values: candidate.values })),
+    } : undefined;
+    const victimId = participantIdFor(event.victimId);
+    const victim = participantForId(victimId);
+    const value: TimelineEvent = {
+      eventId,
+      timestampSec: timestampMs / 1000,
+      type: type === "CHAMPION_KILL" && victimId === participantId
+        ? "player-death"
+        : objective ? "major-objective" : "other",
+      ...(type === "CHAMPION_KILL" && victimId ? { participantId: victimId, victimChampionId: championIdFor(victim) } : {}),
+      ...(killerParticipantId ? { killerParticipantId, actorParticipantId: killerParticipantId } : {}),
+      ...(actorTeamId ? { actorTeamId, teamId: actorTeamId } : objective && !building && sourceTeamId ? { actorTeamId: sourceTeamId, teamId: sourceTeamId } : {}),
+      ...(building && sourceTeamId ? { targetTeamId: sourceTeamId } : {}),
+      killerChampionId: championIdFor(actor),
+      sourceType: type,
+      title: knownTypes.has(type) ? type.replaceAll("_", " ").toLowerCase() : type,
+      ...(objective ? { objectiveType: (stringValue(event.monsterSubType) ?? stringValue(event.monsterType) ?? stringValue(event.buildingType) ?? type).toLowerCase() } : {}),
+      ...(stringValue(event.laneType) ? { laneType: stringValue(event.laneType)?.toLowerCase() } : {}),
+      ...(stringValue(event.towerType) ? { towerType: stringValue(event.towerType)?.toLowerCase() } : {}),
+      ...(numberValue(event.itemId) !== undefined ? { itemId: numberValue(event.itemId) } : {}),
+      ...(numberValue(event.beforeId) !== undefined ? { itemBefore: numberValue(event.beforeId) } : {}),
+      ...(numberValue(event.afterId) !== undefined ? { itemAfter: numberValue(event.afterId) } : {}),
+      ...(stringValue(event.wardType) ? { wardType: stringValue(event.wardType) } : {}),
+      ...(stringValue(event.dragonType) ? { dragonSoulType: stringValue(event.dragonType) } : {}),
+      ...(numberValue(event.skillSlot) !== undefined ? { skillSlot: numberValue(event.skillSlot) } : {}),
+      ...(numberValue(event.level) !== undefined ? { level: numberValue(event.level) } : {}),
+      ...(stringValue(event.killType) ? { killType: stringValue(event.killType) } : {}),
+      ...(numberValue(event.multiKillLength) !== undefined ? { multiKillLength: numberValue(event.multiKillLength) } : {}),
+      assistingChampionIds: championIdsFor(event.assistingParticipantIds),
       position: positionFor(event.position),
+      ...(context ? { context } : {}),
+      sourceOrder,
+      supported: knownTypes.has(type) || Boolean(event.participantId !== undefined || event.killerId !== undefined || event.position || event.itemId !== undefined || event.teamId !== undefined),
     };
-    if (type === "CHAMPION_KILL" && victimId === participantId) {
-      const assistingChampionIds = championIdsFor(event.assistingParticipantIds);
-      return [{ eventId, timestampSec: timestampMs / 1000, type: "player-death", participantId, ...eventDetails, victimChampionId: championIdFor(participant), assistingChampionIds, sourceOrder, supported: true }];
-    }
-    if (type === "ELITE_MONSTER_KILL" || type === "BUILDING_KILL") {
-      const objective = stringValue(event.monsterSubType) ?? stringValue(event.monsterType) ?? stringValue(event.buildingType) ?? "objective";
-      const laneType = stringValue(event.laneType)?.toLowerCase();
-      const towerType = stringValue(event.towerType)?.toLowerCase();
-      return [{ eventId, timestampSec: timestampMs / 1000, type: "major-objective", teamId: event.teamId === undefined ? undefined : String(event.teamId), objectiveType: objective.toLowerCase(), ...eventDetails, ...(laneType ? { laneType } : {}), ...(towerType ? { towerType } : {}), sourceOrder, supported: true }];
-    }
-    return [];
+    return [value];
   }));
 }
 
@@ -266,7 +313,7 @@ function normalizeMatch(matchId: string, rawMatch: JsonRecord, rawTimeline: Json
   const version = stringValue(info.gameVersion) ?? "riot-unknown-version";
   const timelineInfo = record(rawTimeline?.info);
   const rawFrames = arrayValue(timelineInfo?.frames).map(record).filter((item): item is JsonRecord => Boolean(item));
-  const frames = rawFrames.map((frame) => timelineFrame(frame, participantId, version)).filter((frame): frame is TimelineFrame => Boolean(frame));
+  const frames = rawFrames.flatMap((frame) => timelineFrames(frame, version));
   const timelineComplete = Boolean(rawTimeline && Array.isArray(timelineInfo?.frames));
   return {
     match: {
@@ -281,11 +328,100 @@ function normalizeMatch(matchId: string, rawMatch: JsonRecord, rawTimeline: Json
       participant: normalizedParticipantRecord,
       participants: normalizedParticipants,
       frames,
-      events: timelineEvents(matchId, rawFrames, participantId, participant, participants),
+      events: timelineEvents(matchId, rawFrames, participantId, participants, frames),
       timelineCompleteness: timelineComplete ? "complete" : "partial",
       source: provenanceValue,
+      mapId: numberValue(info.mapId),
     },
   };
+}
+
+function compactMatch(match: MatchRecord): MatchRecord {
+  const { participants: _participants, ...compact } = match;
+  return {
+    ...compact,
+    frames: match.frames.filter((frame) => frame.participantId === match.participant.participantId),
+    events: match.events.filter((event) => event.type === "player-death"),
+  };
+}
+
+function teamDetails(info: JsonRecord): TeamRecord[] {
+  return arrayValue(info.teams).map(record).filter((team): team is JsonRecord => Boolean(team)).flatMap((team) => {
+    const teamId = team.teamId === undefined ? undefined : String(team.teamId);
+    if (!teamId) return [];
+    const rawObjectives = record(team.objectives) ?? {};
+    const objectives: TeamRecord["objectives"] = {};
+    for (const key of ["baron", "champion", "dragon", "horde", "inhibitor", "riftHerald", "tower"] as const) {
+      const count = numberValue(record(rawObjectives[key])?.kills);
+      objectives[key] = count === undefined ? unavailable("Objective count was omitted by Riot.") : { state: "observed", data: count };
+    }
+    const bans = arrayValue(team.bans).map(record).filter((ban): ban is JsonRecord => Boolean(ban)).flatMap((ban) => {
+      const championId = ban.championId === undefined ? undefined : String(ban.championId);
+      return championId ? [{ championId, pickTurn: numberValue(ban.pickTurn) }] : [];
+    });
+    return [{ teamId, win: booleanValue(team.win), bans, bansAvailability: Array.isArray(team.bans) ? "observed" : "unavailable", objectives }];
+  });
+}
+
+function unavailable<T>(reason: string): AvailableData<T> {
+  return { state: "unavailable", reason };
+}
+
+function profileData(
+  summoner: JsonRecord,
+  ranks: HttpResult<unknown>,
+  masteries: HttpResult<unknown>,
+  challenges: HttpResult<unknown>,
+): PlayerProfile {
+  const rankData: RankEntry[] | undefined = ranks.ok && Array.isArray(ranks.data) ? ranks.data.flatMap((value) => {
+    const entry = record(value);
+    const queueType = stringValue(entry?.queueType);
+    const tier = stringValue(entry?.tier);
+    const rank = stringValue(entry?.rank);
+    const leaguePoints = numberValue(entry?.leaguePoints);
+    const wins = numberValue(entry?.wins);
+    const losses = numberValue(entry?.losses);
+    return queueType && tier && rank && leaguePoints !== undefined && wins !== undefined && losses !== undefined
+      ? [{ queueType, tier, rank, leaguePoints, wins, losses }]
+      : [];
+  }) : undefined;
+  const masteryData: ChampionMastery[] | undefined = masteries.ok && Array.isArray(masteries.data) ? masteries.data.flatMap((value) => {
+    const item = record(value);
+    const championId = item?.championId === undefined ? undefined : String(item.championId);
+    const level = numberValue(item?.championLevel);
+    const points = numberValue(item?.championPoints);
+    return championId && level !== undefined && points !== undefined ? [{ championId, level, points }] : [];
+  }) : undefined;
+  const challenge = challenges.ok ? record(challenges.data) : undefined;
+  const pointData = record(challenge?.totalPoints);
+  const challengeData = challenge ? {
+    ...(stringValue(challenge.overallChallengesLevel) ? { level: stringValue(challenge.overallChallengesLevel) } : {}),
+    ...(numberValue(pointData?.current) !== undefined ? { points: numberValue(pointData?.current) } : {}),
+  } : undefined;
+  return {
+    iconId: numberValue(summoner.profileIconId),
+    level: numberValue(summoner.summonerLevel),
+    ranks: rankData ? { state: "observed", data: rankData } : unavailable(ranks.ok ? "Riot rank response was malformed." : ranks.reason),
+    masteries: masteryData ? { state: "observed", data: masteryData } : unavailable(masteries.ok ? "Riot mastery response was malformed." : masteries.reason),
+    challenges: challengeData ? { state: "observed", data: challengeData } : unavailable(challenges.ok ? "Riot challenge response was malformed." : challenges.reason),
+  };
+}
+
+function replayAvailability(raw: unknown, matchId: string): MatchDetail["replay"] {
+  const data = record(raw);
+  const entries = arrayValue(data?.matches ?? data?.replays).map(record).filter((item): item is JsonRecord => Boolean(item));
+  const entry = entries.find((item) => item.matchId === matchId && stringValue(item.url))
+    ?? (entries.length === 1 && entries[0].matchId === undefined && stringValue(entries[0].url) ? entries[0] : undefined);
+  const url = stringValue(entry?.url);
+  if (!url) return unavailable("Riot did not return a replay for this match.");
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" && parsed.pathname.toLowerCase().endsWith(".rofl")
+      ? { state: "observed", data: { url: parsed.toString() } }
+      : unavailable("Riot replay URL was not a secure .rofl link.");
+  } catch {
+    return unavailable("Riot replay URL was invalid.");
+  }
 }
 
 async function getMatchRecord(fetcher: Fetcher, apiKey: string, regional: string, matchId: string, puuid: string, queue: Queue, role: Role, championId: string | undefined, provenanceValue: Provenance, cooldowns: Map<string, number>): Promise<{ match?: MatchRecord; reason?: string; status?: "unavailable" | "error" }> {
@@ -304,6 +440,7 @@ async function getMatchRecord(fetcher: Fetcher, apiKey: string, regional: string
 export function createRiotAdapter(fetcher: Fetcher = fetch): SourceAdapter {
   // ponytail: process-local cache; use a shared cache when multiple app instances need coordination.
   const snapshotCache = new Map<string, { expiresAt: number; snapshot: AnalysisSnapshot }>();
+  const detailCache = new Map<string, { expiresAt: number; detail: MatchDetail }>();
   const pendingSnapshots = new Map<string, Promise<SourceResult>>();
   const cooldowns = new Map<string, number>();
 
@@ -336,7 +473,14 @@ export function createRiotAdapter(fetcher: Fetcher = fetch): SourceAdapter {
 
         const summonerResult = await getJson<JsonRecord>(fetcher, `https://${route.platform}.api.riotgames.com/lol/summoner/v4/summoners/by-puuid/${encodeURIComponent(puuid)}`, apiKey, cooldowns);
         if (!summonerResult.ok) return sourceFailure(summonerResult.status, summonerResult.reason);
-        if (!record(summonerResult.data)) return sourceFailure("error", "Summoner yanıtı beklenen yapıda değil.");
+        const summoner = record(summonerResult.data);
+        if (!summoner) return sourceFailure("error", "Summoner yanıtı beklenen yapıda değil.");
+
+        const [ranks, masteries, challenges] = await Promise.all([
+          getJson<unknown>(fetcher, `https://${route.platform}.api.riotgames.com/lol/league/v4/entries/by-puuid/${encodeURIComponent(puuid)}`, apiKey, cooldowns),
+          getJson<unknown>(fetcher, `https://${route.platform}.api.riotgames.com/lol/champion-mastery/v4/champion-masteries/by-puuid/${encodeURIComponent(puuid)}/top?count=5`, apiKey, cooldowns),
+          getJson<unknown>(fetcher, `https://${route.platform}.api.riotgames.com/lol/challenges/v1/players/${encodeURIComponent(puuid)}/summary`, apiKey, cooldowns),
+        ]);
 
         const queueId = QUEUE_IDS[request.queue];
         const idsResult = await getJson<unknown[]>(fetcher, `https://${route.regional}.api.riotgames.com/lol/match/v5/matches/by-puuid/${encodeURIComponent(puuid)}/ids?start=0&count=${MATCH_ID_FETCH_COUNT}&queue=${queueId}`, apiKey, cooldowns);
@@ -352,7 +496,7 @@ export function createRiotAdapter(fetcher: Fetcher = fetch): SourceAdapter {
           const scopedMatchCount = matches.length;
           if (scopedMatchCount >= SCOPED_HISTORY_TARGET) break;
           const result = await getMatchRecord(fetcher, apiKey, route.regional, matchId, puuid, request.queue, request.role, request.championId, liveSource, cooldowns);
-          if (result.match) matches.push(result.match);
+          if (result.match) matches.push(compactMatch(result.match));
           if (result.reason) incomplete = true;
         }
 
@@ -362,6 +506,7 @@ export function createRiotAdapter(fetcher: Fetcher = fetch): SourceAdapter {
           asOfMs,
           scope: { playerId: puuid, routingContext: route.regional, queue: request.queue, role: request.role, championId: request.championId },
           player: { playerId: puuid, gameName, tagLine, server: requestedServer.toUpperCase(), routingContext: route.regional },
+          profile: profileData(summoner, ranks, masteries, challenges),
           matches,
           completeness: incomplete ? "partial" : "complete",
           versions: { normalizer: LIVE_CONFIGURATION, metrics: "metrics-v1", rules: "rules-live-unvalidated-v1", content: "content-v1" },
@@ -376,6 +521,43 @@ export function createRiotAdapter(fetcher: Fetcher = fetch): SourceAdapter {
       } finally {
         if (pendingSnapshots.get(cacheKey) === pendingSnapshot) pendingSnapshots.delete(cacheKey);
       }
+    },
+    async getMatchDetail(request: AnalysisRequest, matchId: string): Promise<MatchDetailResult> {
+      const snapshotResult = await this.getSnapshot(request);
+      if (snapshotResult.status !== "ok") return snapshotResult;
+      const apiKey = process.env.RIOT_API_KEY;
+      const route = routeForServer(request.server);
+      if (!apiKey || !route) return { status: "unavailable", reason: "Live Riot credentials or routing are unavailable.", provenance: snapshotResult.snapshot.provenance };
+      const puuid = snapshotResult.snapshot.player.playerId;
+      const detailKey = `${puuid}:${route.regional}:${request.queue}:${request.role}:${request.championId?.toLowerCase() ?? "all"}:${matchId}`;
+      const cached = detailCache.get(detailKey);
+      if (cached && cached.expiresAt > Date.now()) return { status: "ok", detail: cached.detail };
+      const matchUrl = `https://${route.regional}.api.riotgames.com/lol/match/v5/matches/${encodeURIComponent(matchId)}`;
+      const [matchResult, timelineResult, replayResult] = await Promise.all([
+        getJson<JsonRecord>(fetcher, matchUrl, apiKey, cooldowns),
+        getJson<JsonRecord>(fetcher, `${matchUrl}/timeline`, apiKey, cooldowns),
+        getJson<JsonRecord>(fetcher, `https://${route.regional}.api.riotgames.com/lol/match/v5/matches/by-puuid/${encodeURIComponent(puuid)}/replays`, apiKey, cooldowns),
+      ]);
+      if (!matchResult.ok) return { status: matchResult.status, reason: matchResult.reason, provenance: snapshotResult.snapshot.provenance };
+      const normalized = normalizeMatch(matchId, matchResult.data, timelineResult.ok ? timelineResult.data : undefined, puuid, request.queue, snapshotResult.snapshot.provenance);
+      if (!normalized.match) return { status: "unavailable", reason: "Selected match does not match the requested player and queue.", provenance: snapshotResult.snapshot.provenance };
+      const info = record(record(matchResult.data)?.info);
+      const timelineMatch = normalized.match;
+      if (timelineMatch.participant.role !== request.role
+        || (request.championId && timelineMatch.championId.toLowerCase() !== request.championId.toLowerCase())) {
+        return { status: "unavailable", reason: "Selected match does not match the requested role or champion.", provenance: snapshotResult.snapshot.provenance };
+      }
+      const { participants: _participants, ...detailMatch } = timelineMatch;
+      const detail: MatchDetail = {
+        match: { ...detailMatch, frames: [], events: [] },
+        teams: info ? teamDetails(info) : [],
+        participants: timelineMatch.participants ?? [],
+        timeline: { frames: timelineMatch.frames, events: timelineMatch.events },
+        replay: replayResult.ok ? replayAvailability(replayResult.data, matchId) : unavailable(replayResult.reason),
+      };
+      if (!timelineResult.ok) detail.match.timelineCompleteness = "partial";
+      detailCache.set(detailKey, { expiresAt: Date.now() + CACHE_TTL_MS, detail });
+      return { status: "ok", detail };
     },
   };
 }

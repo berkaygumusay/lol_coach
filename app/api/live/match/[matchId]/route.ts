@@ -16,8 +16,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ matc
     if (!parsedRiotId || !server) return NextResponse.json({ error: "Geçerli bir Riot ID ve sunucu gereklidir." }, { status: 400 });
     const result = await riotAdapter.getSnapshot({ playerId: "unresolved", routingContext: "unknown", queue, role, championId, ...parsedRiotId, server });
     if (result.status !== "ok") return NextResponse.json(result, { status: 503 });
+    const detail = await riotAdapter.getMatchDetail({ playerId: "unresolved", routingContext: "unknown", queue, role, championId, ...parsedRiotId, server }, matchId);
+    if (detail.status !== "ok") return NextResponse.json(detail, { status: 503 });
     try {
-      return NextResponse.json(serializeViewModel(buildMatchReview(result.snapshot, matchId, { mode: "live", anchorMaxAgeSec: 30 })));
+      return NextResponse.json(serializeViewModel(buildMatchReview(result.snapshot, matchId, { mode: "live", anchorMaxAgeSec: 30 }, detail.detail)));
     } catch {
       return NextResponse.json({ error: "Maç bulunamadı." }, { status: 404 });
     }

@@ -29,6 +29,10 @@ describe("supported event list", () => {
     expect(filterEvents(events, "all")).toEqual([]);
   });
 
+  it("shows safe source titles for retained unknown events", () => {
+    expect(eventTitle({ eventId: "unknown", timestampSec: 12, type: "other", title: "SAFE_UNKNOWN", sourceOrder: 0, supported: true })).toBe("SAFE_UNKNOWN");
+  });
+
   it("names Riot objective variants instead of using a generic label", () => {
     expect(objectiveLabel("BARON_NASHOR")).toBe("Baron Nashor");
     expect(objectiveLabel("TOWER_BUILDING")).toBe("Kule");

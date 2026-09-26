@@ -2,7 +2,7 @@ import { buildWindows, historicalReference, normalizeEligibleMatches } from "@/s
 import { filterEvents } from "@/src/domain/events";
 import { earlyDeathObservation, earlyFarmObservation, earlyGoldObservation, summarizeNumeric } from "@/src/domain/metrics";
 import { evaluateRules, focusOptionsFor, limitFindings, type FocusOption, type RuleFinding } from "@/src/domain/registry";
-import type { AnalysisSnapshot, Completeness, MatchRecord, MetricObservation, Role, ScopeKey } from "@/src/domain/types";
+import type { AnalysisSnapshot, Completeness, MatchDetail, MatchRecord, MetricObservation, ReplayAvailability, Role, ScopeKey, TeamRecord } from "@/src/domain/types";
 
 export type AnalysisConfig = {
   mode: "demo" | "live";
@@ -29,6 +29,7 @@ export type FindingViewModel = {
 export type AnalysisViewModel = {
   scope: ScopeKey;
   player: AnalysisSnapshot["player"];
+  profile: AnalysisSnapshot["profile"];
   provenance: AnalysisSnapshot["provenance"];
   versions: AnalysisSnapshot["versions"];
   completeness: Completeness;
@@ -56,6 +57,8 @@ export type MatchReviewViewModel = {
   player: AnalysisSnapshot["player"];
   provenance: AnalysisSnapshot["provenance"];
   match: MatchRecord;
+  teams: TeamRecord[];
+  replay: ReplayAvailability;
   referenceMatchIds: string[];
   referenceMatches: MatchSummary[];
   farm: MetricObservation<number>;
@@ -85,6 +88,15 @@ function matchSummary(match: MatchRecord): MatchSummary {
     gameStartMs: match.gameStartMs,
     durationSec: Math.round((match.gameEndMs - match.gameStartMs) / 1000),
     timelineCompleteness: match.timelineCompleteness,
+  };
+}
+
+function overviewMatch(match: MatchRecord): MatchRecord {
+  const { participants: _participants, ...compact } = match;
+  return {
+    ...compact,
+    frames: match.frames.filter((frame) => frame.participantId === match.participant.participantId),
+    events: match.events.filter((event) => event.type === "player-death"),
   };
 }
 
@@ -120,6 +132,7 @@ export function buildAnalysis(snapshot: AnalysisSnapshot, config: AnalysisConfig
   return {
     scope: snapshot.scope,
     player: snapshot.player,
+    profile: snapshot.profile,
     provenance: snapshot.provenance,
     versions: snapshot.versions,
     completeness: snapshot.completeness,
@@ -143,25 +156,28 @@ export function buildAnalysis(snapshot: AnalysisSnapshot, config: AnalysisConfig
     findings,
     focusOptions: focusOptionsFor(snapshot.scope.role, config.mode, ruleFindings),
     recentMatches: windows.current.map(matchSummary),
-    eligibleMatches: history.matches,
+    eligibleMatches: history.matches.map(overviewMatch),
     limitations,
   };
 }
 
-export function buildMatchReview(snapshot: AnalysisSnapshot, matchId: string, config: AnalysisConfig): MatchReviewViewModel {
+export function buildMatchReview(snapshot: AnalysisSnapshot, matchId: string, config: AnalysisConfig, detail?: MatchDetail): MatchReviewViewModel {
   const history = normalizeEligibleMatches(snapshot);
   const match = history.matches.find((item) => item.matchId === matchId);
   if (!match) throw new Error(`Match not found: ${matchId}`);
+  const reviewedMatch = detail ? { ...detail.match, participants: detail.participants, frames: detail.timeline.frames, events: detail.timeline.events } : match;
   return {
     scope: snapshot.scope,
     player: snapshot.player,
     provenance: snapshot.provenance,
-    match,
+    match: reviewedMatch,
+    teams: detail?.teams ?? [],
+    replay: detail?.replay ?? { state: "unavailable", reason: "Replay detail is unavailable." },
     referenceMatchIds: historicalReference(history, matchId).map((item) => item.matchId),
     referenceMatches: historicalReference(history, matchId).map(matchSummary),
-    farm: earlyFarmObservation(match, { maxAgeSec: config.anchorMaxAgeSec }),
-    earlyDeath: earlyDeathObservation(match),
-    events: filterEvents(match.events, "all"),
-    limitations: match.timelineCompleteness === "complete" ? [] : ["Bu maçın olay ayrıntıları tam değil."],
+    farm: earlyFarmObservation(reviewedMatch, { maxAgeSec: config.anchorMaxAgeSec }),
+    earlyDeath: earlyDeathObservation(reviewedMatch),
+    events: filterEvents(reviewedMatch.events, "all"),
+    limitations: reviewedMatch.timelineCompleteness === "complete" ? [] : ["Bu maçın olay ayrıntıları tam değil."],
   };
 }

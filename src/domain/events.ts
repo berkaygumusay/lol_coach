@@ -40,7 +40,7 @@ export function towerTypeLabel(towerType?: string): string | undefined {
 
 export function eventTitle(event: TimelineEvent): string {
   if (event.type === "player-death") return "Ölüm";
-  if (event.type !== "major-objective") return "Desteklenen olay";
+  if (event.type !== "major-objective") return event.title ?? "Desteklenen olay";
 
   const label = objectiveLabel(event.objectiveType);
   const lane = laneLabel(event.laneType);

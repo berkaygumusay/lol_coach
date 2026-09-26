@@ -13,11 +13,15 @@ function roleLabel(role: Role | null) {
 }
 
 function teamTotals(players: ParticipantRecord[]) {
-  return players.reduce((total, player) => ({
-    kills: total.kills + player.stats.kills,
-    deaths: total.deaths + player.stats.deaths,
-    assists: total.assists + player.stats.assists,
-  }), { kills: 0, deaths: 0, assists: 0 });
+  const total = (key: "kills" | "deaths" | "assists") => {
+    const values = players.map((player) => player.stats[key]);
+    return values.every((value): value is number => value !== undefined) ? values.reduce((sum, value) => sum + value, 0) : undefined;
+  };
+  return { kills: total("kills"), deaths: total("deaths"), assists: total("assists") };
+}
+
+function stat(value?: number) {
+  return value === undefined ? "—" : value;
 }
 
 function TeamCard({ players, ownTeam, result, currentParticipantId }: { players: ParticipantRecord[]; ownTeam: boolean; result: MatchRecord["result"]; currentParticipantId: string }) {
@@ -29,14 +33,14 @@ function TeamCard({ players, ownTeam, result, currentParticipantId }: { players:
           <p className="team-panel-kicker">{ownTeam ? "Senin takımın" : "Rakip takım"}</p>
           <h3>{result === "win" ? "Galibiyet" : "Mağlubiyet"}</h3>
         </div>
-        <div className="team-panel-total"><strong>{totals.kills} / {totals.deaths} / {totals.assists}</strong><small>Takım K / Ö / A</small></div>
+        <div className="team-panel-total"><strong>{stat(totals.kills)} / {stat(totals.deaths)} / {stat(totals.assists)}</strong><small>Takım K / Ö / A</small></div>
       </header>
       <ul className="team-player-list">
         {players.map((player) => (
           <li className={`team-player-row ${ownTeam && player.participantId === currentParticipantId ? "team-player-current" : ""}`} key={player.participantId}>
             <ChampionPortrait championId={player.championId} size={38} />
             <div className="team-player-copy"><strong>{playerName(player)}</strong><small>{roleLabel(player.role)} · {player.championId}</small></div>
-            <span className="team-player-kda">{player.stats.kills} / {player.stats.deaths} / {player.stats.assists}</span>
+            <span className="team-player-kda">{stat(player.stats.kills)} / {stat(player.stats.deaths)} / {stat(player.stats.assists)}</span>
           </li>
         ))}
       </ul>

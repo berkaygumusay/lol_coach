@@ -1,5 +1,5 @@
 import { demoMatchesForScope, DEMO_PLAYER, DEMO_PROVENANCE } from "@/src/demo/fixtures";
-import type { AnalysisSnapshot, Queue, Role } from "@/src/domain/types";
+import type { AnalysisSnapshot, MatchDetailResult, Queue, Role } from "@/src/domain/types";
 import type { AnalysisRequest, SourceAdapter, SourceResult } from "@/src/server/adapters/source";
 
 export function demoSnapshot(request: AnalysisRequest): AnalysisSnapshot {
@@ -18,6 +18,23 @@ export function demoSnapshot(request: AnalysisRequest): AnalysisSnapshot {
 export const demoAdapter: SourceAdapter = {
   async getSnapshot(request) {
     return { status: "ok", snapshot: demoSnapshot(request) };
+  },
+  async getMatchDetail(request, matchId): Promise<MatchDetailResult> {
+    const snapshot = demoSnapshot(request);
+    const match = snapshot.matches.find((item) => item.matchId === matchId);
+    if (!match) return { status: "unavailable", reason: "Match not found.", provenance: snapshot.provenance };
+    const participants = match.participants ?? [match.participant];
+    const teams = [...new Set(participants.map((participant) => participant.teamId))].map((teamId) => ({
+      teamId,
+      win: teamId === match.participant.teamId ? match.result === "win" : match.result !== "win",
+      bans: [],
+      objectives: {},
+      bansAvailability: "unavailable" as const,
+    }));
+    return {
+      status: "ok",
+      detail: { match, participants, teams, timeline: { frames: match.frames, events: match.events }, replay: { state: "unavailable", reason: "No Riot replay link is available in demo data." } },
+    };
   },
 };
 

@@ -64,11 +64,11 @@ export function earlyFarmObservation(match: MatchRecord, options: { maxAgeSec?: 
 export function earlyGoldObservation(match: MatchRecord, options: { maxAgeSec?: number }): MetricObservation<number> {
   const frame = selectAnchorFrame(match, 600, options.maxAgeSec);
   if (frame.state !== "observed" || !frame.value) {
-    return observation<number>(match, "M02.earned-gold", frame.state, undefined, { reason: frame.reason });
+    return observation<number>(match, "M02.total-gold", frame.state, undefined, { reason: frame.reason });
   }
-  const value = frame.value.values.earnedGold;
-  if (value === undefined) return observation<number>(match, "M02.earned-gold", "source-unavailable", undefined, { reason: "earned-gold-field-unavailable", sampleTimeSec: frame.sampleTimeSec });
-  return observation(match, "M02.earned-gold", "observed", value, { unit: "gold", sampleTimeSec: frame.sampleTimeSec });
+  const value = frame.value.values.totalGold;
+  if (value === undefined) return observation<number>(match, "M02.total-gold", "source-unavailable", undefined, { reason: "total-gold-field-unavailable", sampleTimeSec: frame.sampleTimeSec });
+  return observation(match, "M02.total-gold", "observed", value, { unit: "gold", sampleTimeSec: frame.sampleTimeSec });
 }
 
 export function earlyDeathObservation(match: MatchRecord): MetricObservation<boolean> {
@@ -86,12 +86,14 @@ export function earlyDeathObservation(match: MatchRecord): MetricObservation<boo
 
 export function killParticipation(match: MatchRecord): MetricObservation<number> {
   const { kills, assists, teamKills } = match.participant.stats;
+  if (kills === undefined || assists === undefined || teamKills === undefined) return observation<number>(match, "M07.kill-participation", "source-unavailable", undefined, { reason: "kill-participation-fields-unavailable" });
   if (teamKills === 0) return observation<number>(match, "M07.kill-participation", "not-applicable", undefined, { reason: "team-kill-denominator-is-zero" });
   return observation(match, "M07.kill-participation", "observed", (kills + assists) / teamKills, { unit: "ratio" });
 }
 
 export function damageShare(match: MatchRecord): MetricObservation<number> {
   const { damageToChampions, teamDamageToChampions } = match.participant.stats;
+  if (damageToChampions === undefined || teamDamageToChampions === undefined) return observation<number>(match, "M08.damage-share", "source-unavailable", undefined, { reason: "damage-share-fields-unavailable" });
   if (teamDamageToChampions === 0) return observation<number>(match, "M08.damage-share", "not-applicable", undefined, { reason: "team-damage-denominator-is-zero" });
   return observation(match, "M08.damage-share", "observed", damageToChampions / teamDamageToChampions, { unit: "ratio" });
 }

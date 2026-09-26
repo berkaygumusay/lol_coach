@@ -61,20 +61,35 @@ export type PlayerReference = {
   routingContext: string;
 };
 
+export type AvailableData<T> = { state: "observed"; data: T } | { state: "unavailable"; reason: string };
+
+export type RankEntry = { queueType: string; tier: string; rank: string; leaguePoints: number; wins: number; losses: number };
+export type ChampionMastery = { championId: string; level: number; points: number };
+export type PlayerProfile = {
+  iconId?: number;
+  level?: number;
+  ranks: AvailableData<RankEntry[]>;
+  masteries: AvailableData<ChampionMastery[]>;
+  challenges: AvailableData<{ level?: string; points?: number }>;
+};
+
 export type ParticipantStats = {
-  kills: number;
-  deaths: number;
-  assists: number;
-  teamKills: number;
-  damageToChampions: number;
-  teamDamageToChampions: number;
-  visionScore: number;
-  wardsPlaced: number;
-  wardsCleared: number;
-  csAtEnd: number;
-  earnedGoldAtEnd: number;
-  experienceAtEnd: number;
-  levelAtEnd: number;
+  kills?: number;
+  deaths?: number;
+  assists?: number;
+  teamKills?: number;
+  damageToChampions?: number;
+  teamDamageToChampions?: number;
+  visionScore?: number;
+  wardsPlaced?: number;
+  wardsCleared?: number;
+  csAtEnd?: number;
+  laneCsAtEnd?: number;
+  jungleCsAtEnd?: number;
+  earnedGoldAtEnd?: number;
+  currentGold?: number;
+  experienceAtEnd?: number;
+  levelAtEnd?: number;
 };
 
 export type ParticipantRecord = {
@@ -86,13 +101,16 @@ export type ParticipantRecord = {
   gameName?: string;
   tagLine?: string;
   stats: ParticipantStats;
+  items?: number[];
+  summonerSpells?: number[];
+  primaryRune?: { styleId: number; runeId: number };
 };
 
 export type TimelineValues = {
   cs?: number;
   laneCs?: number;
   jungleCs?: number;
-  earnedGold?: number;
+  totalGold?: number;
   experience?: number;
   level?: number;
 };
@@ -117,6 +135,11 @@ export type TimelineEvent = {
   type: EventType;
   participantId?: string;
   teamId?: string;
+  actorParticipantId?: string;
+  actorTeamId?: string;
+  targetTeamId?: string;
+  sourceType?: string;
+  title?: string;
   killerParticipantId?: string;
   killerChampionId?: string;
   victimChampionId?: string;
@@ -124,9 +147,37 @@ export type TimelineEvent = {
   objectiveType?: string;
   laneType?: string;
   towerType?: string;
+  itemId?: number;
+  itemBefore?: number;
+  itemAfter?: number;
+  wardType?: string;
+  dragonSoulType?: string;
+  skillSlot?: number;
+  level?: number;
+  killType?: string;
+  multiKillLength?: number;
   position?: TimelinePosition;
+  context?: { timestampSec: number; participants: Array<{ participantId: string; values: TimelineValues }> };
   sourceOrder: number;
   supported: boolean;
+};
+
+export type TeamRecord = {
+  teamId: string;
+  win?: boolean;
+  bans: Array<{ championId: string; pickTurn?: number }>;
+  bansAvailability: "observed" | "unavailable";
+  objectives: Partial<Record<"baron" | "champion" | "dragon" | "horde" | "inhibitor" | "riftHerald" | "tower", AvailableData<number>>>;
+};
+
+export type ReplayAvailability = AvailableData<{ url: string }>;
+
+export type MatchDetail = {
+  match: MatchRecord;
+  teams: TeamRecord[];
+  participants: ParticipantRecord[];
+  timeline: { frames: TimelineFrame[]; events: TimelineEvent[] };
+  replay: ReplayAvailability;
 };
 
 export type MatchRecord = {
@@ -146,6 +197,7 @@ export type MatchRecord = {
   source: Provenance;
   discoveryState?: DiscoveryState;
   correctionRevision?: number;
+  mapId?: number;
 };
 
 export type MetricObservation<T> = {
@@ -165,11 +217,16 @@ export type AnalysisSnapshot = {
   asOfMs: number;
   scope: ScopeKey;
   player: PlayerReference;
+  profile?: PlayerProfile;
   matches: MatchRecord[];
   completeness: Completeness;
   versions: VersionSet;
   provenance: Provenance;
 };
+
+export type MatchDetailResult =
+  | { status: "ok"; detail: MatchDetail }
+  | { status: "unavailable" | "error"; reason: string; provenance: Provenance };
 
 export type NormalizedHistory = {
   scope: ScopeKey;
