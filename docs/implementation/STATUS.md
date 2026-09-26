@@ -3,7 +3,7 @@
 ## Current checkpoint
 
 - Tasks 1–9 plus the server-side Riot ingestion path are implemented as a local, demo-first V1 surface with one Kişisel Panel/Revolut presentation design.
-- The current workspace is on Git branch `main`; this cleanup will be committed locally without pushing or deploying.
+- The current workspace is on Git branch `main`; the Revolut-only cleanup is committed locally and ready for its first private-repository push.
 - Demo entry: `/`; scope controls cover Ranked Solo/Duo and Ranked Flex across all five roles.
 - Live ingestion is configured locally and a real TR1 smoke test passed; live personalized rules remain disabled until the remaining V01–V10 source and validation gates are closed.
 
