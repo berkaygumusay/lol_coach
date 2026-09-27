@@ -1,6 +1,6 @@
 # Proje hafızası düzenleme planı
 
-Durum: uygulandı; yalnız dokümantasyon worktree'sinde. Tarih: 2026-09-27. Temel: `32a7088`. Entegrasyon ve kontroller için [günlük](../../journal/2026-09-27.md). Bu plan tekrar uygulanacak aktif geliştirme listesi değildir; sonraki işler [ROADMAP](../../implementation/ROADMAP.md) içindedir.
+Durum: uygulandı; sonraki kullanıcı talebiyle `codex/docs-second-brain` dalı pushlandı ve [PR #1](https://github.com/berkaygumusay/lol_coach/pull/1) açıldı, main'e merge edilmedi. Tarih: 2026-09-27. Temel: `32a7088`. Entegrasyon ve kontroller için [günlük](../../journal/2026-09-27.md). Bu plan tekrar uygulanacak aktif geliştirme listesi değildir; sonraki işler [ROADMAP](../../implementation/ROADMAP.md) içindedir.
 
 ## Amaç ve sınırlar
 
@@ -16,4 +16,4 @@ Bir agentın sohbet geçmişi olmadan projeyi ve en son checkpoint'i devralabilm
 
 ## Kabul ölçütleri
 
-Yeni agent giriş sırasını, gerçek kod sürümünü, yerel fix farkını, bilinen sorunları, sonraki somut işi, dış kapıları ve belge güncelleme protokolünü bulabilir. Silinmiş belgeye link kalmaz. Yalnız docs/AGENTS farkı vardır; önceki uygulama testleri yeni bir doğrulama gibi gösterilmez. Commit/merge/push bu görevde yapılmaz.
+Yeni agent giriş sırasını, gerçek kod sürümünü, yerel fix farkını, bilinen sorunları, sonraki somut işi, dış kapıları ve belge güncelleme protokolünü bulabilir. Silinmiş belgeye link kalmaz. Yalnız docs/AGENTS farkı vardır; önceki uygulama testleri yeni bir doğrulama gibi gösterilmez. İlk docs görevi commit/merge/push içermiyordu; sonraki kullanıcı talebi commit/push/PR'a izin verdi, merge yapılmadı.

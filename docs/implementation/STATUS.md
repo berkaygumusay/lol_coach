@@ -8,7 +8,7 @@ Son belge incelemesi: **2026-09-27**. Başlangıç: [proje hafızası](../README
 |---|---|
 | Entegre kod | Private repository `main`, `32a7088` (`32a708868a1c7a36b077bbe40d1214eb8dcd24d8`); Riot veri genişletmesi ve tek Revolut tasarımı entegre |
 | Ana checkout'taki yerel fark | `src/server/adapters/riot.ts` keşif 100→60 + partial işareti; `tests/server/riot.test.ts` regresyonu; önceki `STATUS` güncellemesi. Commit edilmemiş; bu docs worktree'sinin koduna taşınmadı |
-| Bu belge görevi | `docs-second-brain` izole worktree'si, `32a7088` temeli. Yalnız docs ve kök `AGENTS.md` değişikliği; commit/merge/push yok |
+| Bu belge görevi | `docs-second-brain` izole worktree'si, `32a7088` temeli. Kullanıcının sonraki talebiyle `codex/docs-second-brain` dalı pushlandı, [PR #1](https://github.com/berkaygumusay/lol_coach/pull/1) açıldı. Yalnız docs/AGENTS; main'e merge yapılmadı |
 | Kullanıcı belge silmeleri | Ana checkout'ta dört eski plan/spec zaten silinmişti. Bu worktree aynı silmeleri korur; ana checkout'a dokunulmadı. Eski içerik Git geçmişinde bulunabilir |
 
 Bu ayrım 85 testlik entegre sürüm ile 86 testlik yerel düzeltmeyi karıştırmayı önler. İşe başlayan agent mevcut HEAD/dirty farkını yeniden kontrol etmelidir; bu kayıt gelecekte otomatik güncellenmez.
