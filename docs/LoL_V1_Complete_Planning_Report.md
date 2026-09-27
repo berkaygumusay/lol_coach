@@ -2,6 +2,8 @@
 
 Planning baseline v1.0 | September 19, 2026 | English report suite
 
+> Historical planning baseline, not current implementation status. Start at [docs index](README.md), [STATUS](implementation/STATUS.md) and [DECISIONS](implementation/DECISIONS.md) for subsequent owner-requested changes (Turkish UI, optional champion scope, rich match detail, static map and replay availability). Analytical invariants and requirement identifiers remain the baseline; the planning-time “implementation not started” statements describe September 19 only.
+
 Product planning is complete. This is a specification, not implemented software or a report of validated player outcomes.
 
 

@@ -1,8 +1,10 @@
 # League of Legends V1 implementation design
 
-Status: proposed implementation design
+Status: historical initial implementation design; superseded in the stated product/presentation details
 Date: 2026-09-20
 Specification: `docs/LoL_V1_Complete_Planning_Report.md`
+
+Current behavior: [STATUS](../../implementation/STATUS.md), [DECISIONS](../../implementation/DECISIONS.md), [ARCHITECTURE](../../implementation/ARCHITECTURE.md). The original body below is preserved; English-only, absent Git/live verification, and broad map/rune/replay exclusions are historical and must not override the later approved descriptive features. Analytical invariants remain in force.
 
 ## Goal
 

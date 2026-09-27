@@ -2,6 +2,8 @@
 
 Status values: `planned`, `implemented`, `automated`, `manual-pending`, `external-pending`, `suppressed`.
 
+Son değerlendirme: 2026-09-27. Aşağıdaki toplu satırlar önceki V1 eşlemeleridir; `AT01–AT62` gibi bir aralık her senaryonun ayrı kabul/onay gördüğü anlamına gelmez. Test kapsamını ilgili testten teyit et. Sürüm/tarih/test sayısı için [STATUS](STATUS.md); onaylı kapsam farkları için [DECISIONS](DECISIONS.md). Otomasyon, kullanıcı comprehension'ı veya dış onay yerine geçmez.
+
 ## Product requirements
 
 | IDs | Status | Evidence | Location |
@@ -30,8 +32,25 @@ Status values: `planned`, `implemented`, `automated`, `manual-pending`, `externa
 | AT73–AT76 | automated | Responsive browser coverage, feedback route tests, no-runtime-AI and excluded-feature UI checks; formal accessibility review remains open | `tests/ui/design-personal-panel.spec.ts`, `tests/api/feedback.test.ts`, `tests/ui/safety.spec.ts` |
 | G01–G10 | external-pending | Release-gate record | `docs/implementation/STATUS.md` |
 | V01–V10 | external-pending | Source/content/operational validation record | `docs/implementation/DECISIONS.md` |
-| DF01–DF08 | suppressed | Deferred by product specification | `docs/LoL_V1_Complete_Planning_Report.md` |
+| DF01–DF04, DF07–DF08 | planned | Deferred; no new account, ownership, commercial, launch-coverage or service-target decision | `docs/LoL_V1_Complete_Planning_Report.md`, `docs/implementation/ROADMAP.md` |
+| DF05–DF06 | implemented | Presentation/stack selected for local development; final brand and hosting remain undecided | `src/components/designs/PersonalPanelDesign.tsx`, `package.json`, `docs/implementation/DECISIONS.md` |
+
+## Sonraki ürün farkları
+
+Bu satırlar yeni FR/AT numarası icat etmez; mevcut gereksinime eklenen kullanıcı taleplerini izler.
+
+| Kapsam | Durum | Kod / test kanıtı | Sınır |
+|---|---|---|---|
+| Türkçe UI, açık rol/kuyruk ve isteğe bağlı şampiyon | automated | `src/domain/scope.ts`, `eligibility.ts`, `tests/domain/locale.test.ts`, `eligibility.test.ts`, `tests/api/routes.test.ts`, `tests/ui/overview.spec.ts` | FR01–FR04 güncel farkı; gerçek kullanıcı kapsam anlama testi açık |
+| Tek Revolut sunumu | automated | `src/presentation/design.ts`, `tests/presentation/design.test.ts`, `tests/ui/design-personal-panel.spec.ts` | Eski üç tasarım planı aktif değil |
+| Profil rank/mastery/challenges availability | automated | `src/server/adapters/riot.ts`, `tests/server/riot.test.ts`, `tests/ui/design-personal-panel.spec.ts` | Kaynak opsiyonel; canlı challenges unavailable gözlendi |
+| İki takım/oyuncular/loadout/ban/hedef | automated | `src/components/TeamComparison.tsx`, `tests/server/riot.test.ts`, `tests/ui/match-review.spec.ts` | Normalize edilen alanlar; tüm Riot DTO alanları değil |
+| Geniş olay ayrıntıları ve statik konum haritası | automated | `src/domain/events.ts`, `src/components/EventList.tsx`, `tests/domain/events.test.ts`, `tests/ui/match-review.spec.ts` | FR16–FR17 farkı; simülasyon veya nedensellik değil |
+| Opsiyonel `.rofl` availability | automated | `src/server/adapters/riot.ts`, `tests/server/riot.test.ts`, `tests/ui/match-review.spec.ts` | Oynatım/analiz yok; live replay availability ayrıca doğrulanmalı |
+| Gold/CS anlamı ve baseline sürüm uyumluluğu | automated | `src/domain/metrics.ts`, `src/domain/focus.ts`, `tests/domain/metrics.test.ts`, `tests/domain/focus.test.ts` | `metrics-v2`; canlı kural onayı yok |
+| Güvenli canlı kaynak istisnası | automated | `app/api/live/analysis/route.ts`, `app/api/live/match/[matchId]/route.ts`, `tests/api/routes.test.ts` | Ham hata/key serialize edilmez |
+| 60 ID keşif bütçesi / partial | implemented | Ana checkout yerel `riot.ts` + `tests/server/riot.test.ts` kota regresyonu | Önceki 86 test kaydı; bu docs worktree kodunda yok, entegre değil |
 
 ## Current checkpoint
 
-The deterministic demo and server-side Riot ingestion path are verified by the unit/API/build and serial browser suites. The 2026-09-27 live smoke verified a Ranked Flex/mid overview and optional rank/mastery families; its focused match-detail request was rate-limited. Editorial approval, public persistence, formal accessibility review, Riot policy/production access, and release gates remain open.
+Entegre Riot genişletmesi için 85 unit / 20 browser testi kaydedilmişti. İlk Flex/mid canlı overview kısmi başarılı, detail rate-limited oldu; daha sonraki commit edilmemiş 60 ID düzeltmesinde Solo/Duo mid detail başarılı ve 86 unit test kaydedildi. Bu docs görevinde uygulama testleri yeniden koşulmadı. Editoryal onay, public persistence, kullanıcı comprehension'ı, formal accessibility, Riot politika/üretim erişimi ve yayın kapıları açık kalır.

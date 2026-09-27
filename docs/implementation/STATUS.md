@@ -1,54 +1,56 @@
-# Implementation status
+# Güncel uygulama durumu
 
-## Current checkpoint
+Son belge incelemesi: **2026-09-27**. Başlangıç: [proje hafızası](../README.md). Ayrıntılı geçmiş: [günlük](../journal/2026-09-27.md).
 
-- Tasks 1–9 plus the server-side Riot ingestion path are implemented as a local, demo-first V1 surface with one Kişisel Panel/Revolut presentation design.
-- The verified Riot data expansion is integrated on the private repository's `main` branch.
-- Demo entry: `/`; scope controls cover Ranked Solo/Duo and Ranked Flex across all five roles.
-- Live ingestion is configured locally; the latest TR1 Ranked Flex/mid overview smoke passed, while its focused detail request was rate-limited. Live personalized rules remain disabled until the remaining V01–V10 source and validation gates are closed.
+## Sürüm ve checkout ayrımı
 
-## Delivered
+| Yer | Durum |
+|---|---|
+| Entegre kod | Private repository `main`, `32a7088` (`32a708868a1c7a36b077bbe40d1214eb8dcd24d8`); Riot veri genişletmesi ve tek Revolut tasarımı entegre |
+| Ana checkout'taki yerel fark | `src/server/adapters/riot.ts` keşif 100→60 + partial işareti; `tests/server/riot.test.ts` regresyonu; önceki `STATUS` güncellemesi. Commit edilmemiş; bu docs worktree'sinin koduna taşınmadı |
+| Bu belge görevi | `docs-second-brain` izole worktree'si, `32a7088` temeli. Yalnız docs ve kök `AGENTS.md` değişikliği; commit/merge/push yok |
+| Kullanıcı belge silmeleri | Ana checkout'ta dört eski plan/spec zaten silinmişti. Bu worktree aynı silmeleri korur; ana checkout'a dokunulmadı. Eski içerik Git geçmişinde bulunabilir |
 
-- Deterministic FX01–FX15 fixtures, scope isolation, stable deduplication, rolling windows, historical references, explicit metric states, event filters, and focus chronology.
-- Versioned demo-only rules/content registry; live rules are disabled and never fall back to demo data.
-- Overview, Match Review, evidence inspection, keyboard focus return, Progress, local focus lifecycle, and local feedback review form.
-- Server-only Riot adapter covering Riot ID, Account-V1, Summoner-V4, Match-V5, timeline normalization, rate-limit cooldowns, a 60-second process-local cache, and truthful unavailable responses without credential serialization.
-- Live analysis and match-review routes plus a UI switch between demo and live source modes; demo data is never used as a live fallback.
-- Unexpected live snapshot-source exceptions return a generic HTTP 503 without echoing exception text; live data is never replaced with demo data.
-- Profile context covers level/icon, Solo/Duo and Flex ranks, champion masteries, and challenge availability; focused match detail adds both teams, loadouts, objectives, bans, supported timeline families, event-time context, and truthful replay availability.
-- Browser-local focus/feedback storage is namespaced and does not claim accounts, authentication, or cross-device continuity.
-- The Kişisel Panel/Revolut design presents the shared analysis, match, focus, and navigation state. Missing, invalid, and repeated design query values resolve to this design; internal links may preserve `design=revolut`.
+Bu ayrım 85 testlik entegre sürüm ile 86 testlik yerel düzeltmeyi karıştırmayı önler. İşe başlayan agent mevcut HEAD/dirty farkını yeniden kontrol etmelidir; bu kayıt gelecekte otomatik güncellenmez.
 
-## Verification log
+## Uygulanmış olanlar
 
-| Check | Result | Evidence |
+- Türkçe arama/sonuç yüzeyi; Solo/Duo ve Flex, beş rol, isteğe bağlı şampiyon filtresi ve URL'de korunan kapsam. Tek Kişisel Panel (`revolut`) tasarımı.
+- Deterministik FX01–FX15 demo fixture'ları; uygunluk/deduplication, son 10/önceki 10 ayrımı, yalnız eski maç referansları, medyan/MAD, açık missingness ve 600 saniye sınırı.
+- Overview, Match Review, kanıt açılımı, zaman notları, statik olay konum haritası, Progress, yerel focus lifecycle ve yerel feedback.
+- Sunucu tarafı Riot kimlik/maç/timeline adapterı, snapshot/detail cache, host cooldown, güvenli kaynak hataları; canlı hatada demo fallback yok.
+- Profil simgesi/seviye, Solo/Flex rank, ilk 5 mastery ve challenges availability; maçta iki takım/10 oyuncu, loadout, hedef/banlar, desteklenen timeline aileleri, en yakın önceki kare bağlamı ve `.rofl` availability.
+- `metrics-v2`; toplam altın ve CS bileşenlerinin açık anlamları, eski/uyumsuz baseline için review-needed.
+- Canlı kişiselleştirilmiş kurallar kapalı. Hazır/demo içerik canlı oyuncuya kalibre öneri gibi sunulmaz. Focus/feedback browser-local; hesap veya cihazlar arası kayıt yok.
+
+## Doğrulama kaydı — önceki işler
+
+Aşağıdaki uygulama sonuçları 2026-09-27 önceki geliştirme oturumlarından devralınmıştır; **bu docs görevinde tekrar çalıştırılmamıştır**. Eski kanıtların ham çıktıları burada depolanmıyor. Yeni değişiklik için uygun checkout'ta tekrar doğrulama gerekir.
+
+| Sürüm / kontrol | Kaydedilmiş sonuç | Kapsam / sınır |
 |---|---|---|
-| Route tests | passed | 12 tests; compact overview, rich detail, truthful unavailable state, sanitized source exceptions, and no credential/raw payload serialization |
-| `npm run test:unit` | passed | 15 files, 85 tests |
-| `npm run typecheck` | passed | No TypeScript errors |
-| `npm run lint` | passed | ESLint clean |
-| `npm run build` | passed | Next 16.3.5 production build; all app/API routes generated |
-| `npx playwright test --workers=1` | passed | All 20 Chromium tests passed serially |
-| Live TR1 Ranked Flex/mid overview smoke | partial | HTTP 200, live mode, 10 current / 11 eligible matches; ranks 2 and masteries 5 observed; challenges unavailable |
-| Live focused match detail smoke | rate-limited | HTTP 503; adapter reported Riot API cooldown, so participant, timeline, and replay families remain unverified by this live smoke |
-| Tracked/build credential scan | passed | Tracked files and `.next` build output were scanned; the scan output listed filenames only and contained no credential-pattern matches |
-| Excluded-feature copy scan | passed | No matches in `app` or `src/components`; specs, tests, and docs were excluded because they discuss these exclusions |
+| Entegre Riot genişletmesi, `npm run test:unit` | 15 dosya / 85 test geçti | `32a7088` öncesi entegre feature doğrulaması |
+| Entegre route testleri | 12 test geçti | Compact overview, rich detail, unavailable, güvenli istisna ve secret/raw payload sınırı |
+| Entegre typecheck / lint / build | Geçti | Next 16.3.5 build; bugün yeniden çalışmadı |
+| Entegre `npx playwright test --workers=1` | 20 Chromium testi geçti | Yerel hız sınırı düzeltmesinden önce; erişilebilirlik sertifikası değil |
+| Entegre TR1 Flex/mid overview | HTTP 200, partial; 10 current / 11 eligible, 2 rank / 5 mastery | Challenges unavailable; ardından detail 503/cooldown oldu |
+| Yerel 60 ID düzeltmesi, unit | 15 dosya / 86 test geçti | Bir kota regresyonu eklendi; henüz entegre değil |
+| Yerel düzeltme typecheck / lint / build | Geçti | Ana checkout; tam Playwright tekrar koşulmadı |
+| Yerel düzeltme TR1 Solo/Duo mid detail | HTTP 200, 12.8 sn; 10 oyuncu, 2 takım, 1.460 olay, 7 eski referans | Tek örnek smoke; tüm server/role/patch/replay doğrulaması değil |
+| Önceki credential / excluded-copy taraması | Eşleşme yok kaydedildi | Tracked/build ve UI kapsamı; yeni dosyalar için yeni tarama gerekir |
 
-## Open gates
+Belge görevinin kendi kontrolleri [günlükte](../journal/2026-09-27.md) tutulur. Önceki 15 browser testi kaydı daha eski bir checkpoint'tir; son entegre browser kaydı 20'dir.
 
-- V01–V10: Role/remake semantics, compatibility, thresholds, content approval, and operational validation remain open; the overview smoke does not validate participant/timeline/replay detail due to rate limiting. Deterministic adapter fixtures cover the current mapping contract.
-- G01–G10: scope fidelity, accessibility audit, source access/policy review, persistence approval, and release readiness remain open.
-- External Riot policy/production access, accessibility audit, editorial approval, persistence approval, personalized-rule validation, and release readiness remain open.
+## Bilinen sorunlar ve açık kapılar
 
-## Local run
+- 100 ID keşfi seyrek role/şampiyonda Riot kotasını tüketebilir. Yerel 60 ID düzeltmesi yükü sınırlar ama detay hâlâ snapshot'a bağlıdır; tekrarlı/farklı kapsamlar yeniden 429 yapabilir. Cache 60 sn/process-local; budget scheduler, paylaşımlı cache ve HTTP timeout yok.
+- Canlı kaynak alan envanteri/rol-remake/omission/kare uyumluluğu ve geniş coverage matrisi tamamlanmadı. Challenges/replay gibi opsiyonel aileler unavailable olabilir.
+- Harita sabit eski yama/arazi referansıdır; asset yaması/adresi her durumda doğrulanmış değil. Konum ve resim eksikliği metinle açıklanır.
+- V01–V10 ve G01–G10 nihai kapanışları, AT63 kullanıcı comprehension kanıtı, editoryal/erişilebilirlik/Riot politika ve yayın onayları açık.
+- Public persistence, ownership/auth, deployment veya üretim güvenilirliği taahhüdü yok. Runtime AI, MMR, grade, blame, build tavsiyesi ve replay/video oynatımı yok.
 
-```text
-npm install
-npm run dev
-```
+## Devralacak agentın sonraki adımı
 
-Open `http://localhost:3100` for the current local run. Focus history can be cleared with “Reset local focus history”; feedback is saved only in the browser under its local namespace.
+[ROADMAP NEXT-01](ROADMAP.md): ana checkout'taki hız sınırı düzeltmesini kaybetmeden incele, mevcut görev yetkisi varsa doğru sürüme entegre et ve doğrula. Sonra NEXT-02 kaynak çağrı bütçesi/timeout/retry incelemesi. Canlı kuralları açmak için dış kapılar ayrıca kapanmalıdır.
 
-## Next concrete task
-
-Complete the remaining external Riot/content/accessibility/release gates before enabling live personalized rules.
+Çalıştırma/port, secret ve doğrulama ayrıntıları için [WORKFLOW](WORKFLOW.md); gerçek dosya/veri akışı için [ARCHITECTURE](ARCHITECTURE.md).

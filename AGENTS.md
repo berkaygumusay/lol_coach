@@ -2,11 +2,13 @@
 
 ## Specification
 
-Read `docs/LoL_V1_Complete_Planning_Report.md` before changing analytical behavior. The implementation design is in `docs/superpowers/specs/2026-09-20-lol-v1-design.md`; the active plan is in `docs/superpowers/plans/2026-09-20-lol-v1-implementation.md`.
+Start at `docs/README.md`, then read `docs/implementation/STATUS.md`, `ROADMAP.md`, and `WORKFLOW.md`. Use `ARCHITECTURE.md` for the actual source/data flow and `DECISIONS.md` for approved changes from the original baseline. Read `docs/LoL_V1_Complete_Planning_Report.md` before changing analytical behavior. Dated files under `docs/superpowers/` are task snapshots, not automatically active instructions; the 2026-09-20 plan is historical. The current Riot expansion contract is `docs/superpowers/specs/2026-09-26-riot-data-expansion-design.md`.
+
+Update STATUS, ROADMAP, and the dated `docs/journal/` entry when handing off a task; update architecture, decisions, and traceability when affected. Record the checkout/revision and distinguish previous test evidence from newly executed checks. Never put credentials or raw personal Riot payloads in docs.
 
 ## Critical invariants
 
-- Scope is resolved player identity + routing context + queue + normalized role.
+- Scope is resolved player identity + routing context + queue + normalized role + optional champion filter.
 - Current/previous windows are disjoint newest up to 10 and immediately preceding up to 10 eligible matches.
 - Metric missingness never backfills a window or becomes an unqualified zero.
 - The 600-second boundary is strict: exactly 600 seconds is not before ten minutes.
@@ -26,14 +28,14 @@ npm run build
 npx playwright test
 ```
 
-The primary checkout may not have Git metadata; use an assigned feature worktree for version-control tasks. Commit locally when the task requests it, and push only when explicitly requested.
+The repository is Git-enabled. Preserve dirty user changes and use an isolated worktree when requested. A new worktree does not include uncommitted main-checkout changes or local secrets. Commit locally when the task requests it, and push only when explicitly requested. Use `npm run dev -- --port 3100` for the usual local URL, or another free port for an isolated server; Playwright must target that checkout's server (see WORKFLOW).
 
 ## Demo and safety boundaries
 
-- Open `/` for the deterministic synthetic profile. Change queue and role with the native controls; the scope is preserved in Overview, Match Review, and Progress links.
+- Open `/` for search or the explicitly labeled deterministic demo. Queue, role, and optional champion controls preserve scope in Overview, Match Review, and Progress links. The player-facing UI is Turkish; only Kişisel Panel/Revolut remains.
 - “Reset local focus history” clears only browser-local focus records. Feedback is also browser-local and is acknowledged as “Saved locally for review.”
-- `RIOT_API_KEY` is read only by the server-side live adapter. Until source mappings and validation gates are closed, live routes return sanitized unavailable states and never substitute demo data, including when a source call throws.
-- Runtime analysis uses deterministic calculations and prepared English content. There is no runtime AI, peer benchmark, hidden MMR, grade, live coaching, replay, video, or build feature.
+- `RIOT_API_KEY` is read only by the server-side live adapter. Live routes may return validated descriptive data with explicit limitations; affected failures return sanitized unavailable states and never substitute demo data, including when a source call throws. Unapproved personalized live rules remain disabled.
+- Runtime analysis uses deterministic calculations and prepared content. There is no runtime AI, peer benchmark, hidden MMR, grade, live coaching, replay/video playback or analysis, or build advice. Static event maps, recorded items/spells/runes, and optional `.rofl` availability are descriptive features, not those excluded capabilities.
 
 See `docs/implementation/STATUS.md` for the latest verification record and open external gates.
 

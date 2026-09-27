@@ -1,5 +1,7 @@
 # League of Legends V1 Implementation Plan
 
+> Status: historical initial plan, not the current task list. Original steps/checklists are preserved, not proof that implemented work must be repeated. Current next work: [ROADMAP](../../implementation/ROADMAP.md); actual checks: [STATUS](../../implementation/STATUS.md); current decisions: [DECISIONS](../../implementation/DECISIONS.md). Use `package.json` and WORKFLOW for commands/environment, not the obsolete `next lint`, Git-less, or English-only examples below. Historical delegation instructions below apply to that old task only.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Build a runnable English-language local V1 demo that deterministically analyzes scoped synthetic League matches, supports evidence-backed review and focus tracking, and keeps unvalidated live interpretations visibly suppressed.

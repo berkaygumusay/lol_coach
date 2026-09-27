@@ -1,8 +1,10 @@
 # Riot data expansion design
 
-Status: approved for implementation by the owner
+Status: implemented in the integrated feature baseline; external validation gates remain open
 Date: 2026-09-26
 Baseline: `docs/LoL_V1_Complete_Planning_Report.md`
+
+Checkpoint: `32a7088`, reviewed 2026-09-27. [STATUS](../../implementation/STATUS.md) separates this baseline from the uncommitted rate-limit fix; [ROADMAP](../../implementation/ROADMAP.md) owns remaining work. Focused detail has a separate payload contract, but its current source operation still depends on `getSnapshot`; do not infer independent fetching from the design intent below. Asset version/coverage and external gates are not fully validated.
 
 ## Goal
 
@@ -55,4 +57,3 @@ The ten-player scoreboard is a semantic list/table with a stacked mobile represe
 ## Verification
 
 Tests must prove source normalization before UI work: missing-versus-zero behavior, gold/CS naming, objective attribution, optional profile families, replay availability, all supported event families and at-or-before frame context. Route tests prove compact overview and rich detail stay separate. Browser tests prove profile, both teams, objectives, event filters/details, imagery fallbacks, replay state, keyboard operation and 390px layout. The full unit/type/lint/build/Playwright suite remains required before merge.
-
