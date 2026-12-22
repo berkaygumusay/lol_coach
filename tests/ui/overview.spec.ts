@@ -119,3 +119,19 @@ test("accepts spaces in the Riot ID game name", async ({ page }) => {
 
   expect(await riotId.evaluate((element) => (element as HTMLInputElement).checkValidity())).toBe(true);
 });
+
+test("evidence opened after a landing search survives a slow route change", async ({ page }) => {
+  let analysisRequests = 0;
+  page.on("request", (request) => { if (request.url().includes("/api/demo/analysis")) analysisRequests += 1; });
+  await page.route(/\/overview\?/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1_000));
+    await route.continue();
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Demo veriyi aç" }).click();
+  await page.getByRole("region", { name: "Öne çıkan gözlem" }).getByRole("button", { name: "Kanıtı göster" }).click();
+  await expect(page).toHaveURL(/\/overview\?/);
+  await page.waitForTimeout(1_500);
+  await expect(page.getByRole("dialog")).toBeVisible();
+  expect(analysisRequests).toBe(1);
+});
