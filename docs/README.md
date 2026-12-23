@@ -36,6 +36,7 @@ Analitik davranış değişecekse ayrıca [V1 raporunun](LoL_V1_Complete_Plannin
 
 ## Mevcut kayıtlar
 
+- [2026-12-22](journal/2026-12-22.md): ana sayfadan geçişte kaybolan kanıt penceresinin düzeltilmesi ve kök README.
 - [2026-09-27](journal/2026-09-27.md): entegre Riot genişletmesi, commit edilmemiş hız sınırı düzeltmesi, belge denetimi ve bu hafıza düzeninin kurulması.
 - [2026-09-20 tasarımı](superpowers/specs/2026-09-20-lol-v1-design.md) ve [ilk plan](superpowers/plans/2026-09-20-lol-v1-implementation.md): tarihsel başlangıç.
 - [2026-09-26 Riot genişletme tasarımı](superpowers/specs/2026-09-26-riot-data-expansion-design.md): entegre veri genişletmesinin sözleşmesi.

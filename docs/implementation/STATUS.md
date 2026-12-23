@@ -23,6 +23,10 @@ Bu ayrım 85 testlik entegre sürüm ile 86 testlik yerel düzeltmeyi karıştı
 - `metrics-v2`; toplam altın ve CS bileşenlerinin açık anlamları, eski/uyumsuz baseline için review-needed.
 - Canlı kişiselleştirilmiş kurallar kapalı. Hazır/demo içerik canlı oyuncuya kalibre öneri gibi sunulmaz. Focus/feedback browser-local; hesap veya cihazlar arası kayıt yok.
 
+## Doğrulama kaydı — 2026-12-22
+
+Ana sayfadan geçiş düzeltmesiyle 85 unit ve 21 Chromium testi, typecheck, lint ve build geçti; canlı Riot denemesi yapılmadı. Ayrıntı: [günlük](../journal/2026-12-22.md).
+
 ## Doğrulama kaydı — önceki işler
 
 Aşağıdaki uygulama sonuçları 2026-09-27 önceki geliştirme oturumlarından devralınmıştır; **bu docs görevinde tekrar çalıştırılmamıştır**. Eski kanıtların ham çıktıları burada depolanmıyor. Yeni değişiklik için uygun checkout'ta tekrar doğrulama gerekir.

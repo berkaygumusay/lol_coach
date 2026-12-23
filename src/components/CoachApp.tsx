@@ -61,7 +61,8 @@ export function CoachApp({ initialView = "overview", matchId, studyId, initialDe
   }, []);
 
   useEffect(() => {
-    if (!hasSearched || view === "review") return;
+    // A search on "/" navigates to /overview, which mounts a fresh CoachApp and loads there.
+    if (!hasSearched || view === "review" || pathname === "/") return;
     let cancelled = false;
     const params = new URLSearchParams({ queue, role });
     if (championId.trim()) params.set("champion", championId.trim());
@@ -79,7 +80,7 @@ export function CoachApp({ initialView = "overview", matchId, studyId, initialDe
       .then((data) => { if (!cancelled) { setAnalysis(data); setStatus("ready"); } })
       .catch((reason: unknown) => { if (!cancelled) { setError(reason instanceof Error ? reason.message : "Analiz kullanılamıyor."); setStatus("error"); } });
     return () => { cancelled = true; };
-  }, [hasSearched, view, queue, role, championId, lookup.mode, lookup.riotId, lookup.server, reloadKey]);
+  }, [hasSearched, view, pathname, queue, role, championId, lookup.mode, lookup.riotId, lookup.server, reloadKey]);
 
   useEffect(() => {
     if (view !== "review" || !matchId) return;
